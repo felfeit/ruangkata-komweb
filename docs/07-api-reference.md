@@ -193,7 +193,7 @@ Query parameters:
 | --------- | ------: | --------------------------------------- |
 | `page`    |       1 | Nomor halaman                           |
 | `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
-| `search`  |       - | Pencarian berdasarkan judul             |
+| `search`  |       - | Pencarian berdasarkan judul artikel     |
 
 Success: `200 OK`.
 
@@ -205,17 +205,23 @@ Response:
   "data": [
     {
       "id": "uuid",
+      "userId": "uuid",
+      "topicId": null,
       "title": "Example Article",
+      "subtitle": "An introduction to the topic",
       "slug": "example-article",
-      "contentMarkdown": "...",
+      "contentMarkdown": "# Hello World",
+      "coverImagePath": null,
       "status": "PUBLISHED",
       "publishedAt": "2026-11-08T10:00:00.000Z",
+      "createdAt": "2026-11-08T09:00:00.000Z",
+      "updatedAt": "2026-11-08T10:00:00.000Z",
       "author": {
         "id": "uuid",
         "name": "Example User",
         "username": "example"
       },
-      "category": null
+      "topic": null
     }
   ],
   "pagination": {
@@ -227,7 +233,14 @@ Response:
 }
 ```
 
-Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+Business rules:
+
+- Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+- Pencarian dilakukan berdasarkan judul artikel.
+- Pencarian tidak membedakan huruf besar dan kecil.
+- Parameter `search` maksimal 100 karakter.
+- Artikel diurutkan berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- Response menyertakan informasi author dan topic.
 
 ### GET `/articles/:articleId`
 
@@ -237,7 +250,40 @@ Access: Public.
 
 Success: `200 OK`.
 
-Hanya artikel dengan status `PUBLISHED` yang dapat diakses.
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "userId": "uuid",
+    "topicId": null,
+    "title": "Example Article",
+    "subtitle": "An introduction to the topic",
+    "slug": "example-article",
+    "contentMarkdown": "# Hello World",
+    "coverImagePath": null,
+    "status": "PUBLISHED",
+    "publishedAt": "2026-11-08T10:00:00.000Z",
+    "createdAt": "2026-11-08T09:00:00.000Z",
+    "updatedAt": "2026-11-08T10:00:00.000Z",
+    "author": {
+      "id": "uuid",
+      "name": "Example User",
+      "username": "example"
+    },
+    "topic": null
+  }
+}
+```
+
+Business rules:
+
+- Artikel dapat dicari menggunakan slug atau UUID.
+- Hanya artikel dengan status `PUBLISHED` yang dapat diakses.
+- Response menyertakan informasi author dan topic.
+- Subtitle dapat bernilai `null` jika artikel tidak memiliki subtitle.
 
 Possible errors:
 
@@ -259,7 +305,45 @@ Query parameters:
 
 Success: `200 OK`.
 
-Endpoint ini dapat menampilkan artikel draft dan published milik user yang terautentikasi.
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "userId": "uuid",
+      "topicId": null,
+      "title": "Example Article",
+      "subtitle": "An introduction to the topic",
+      "slug": "example-article",
+      "contentMarkdown": "# Hello World",
+      "coverImagePath": null,
+      "status": "DRAFT",
+      "publishedAt": null,
+      "createdAt": "2026-11-08T09:00:00.000Z",
+      "updatedAt": "2026-11-08T10:00:00.000Z",
+      "topic": null
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+Business rules:
+
+- User hanya dapat melihat artikel miliknya sendiri.
+- Artikel draft dan published dapat ditampilkan.
+- Parameter `status` hanya menerima `DRAFT` atau `PUBLISHED`.
+- Jika parameter `status` tidak diberikan, semua status artikel milik user dapat ditampilkan.
+- Response menyertakan informasi topic, tetapi tidak menyertakan relasi author.
+- Artikel diurutkan berdasarkan `updatedAt` terbaru.
 
 ### POST `/articles`
 
@@ -272,8 +356,9 @@ Request:
 ```json
 {
   "title": "Example Article",
+  "subtitle": "An introduction to the topic",
   "contentMarkdown": "# Hello World",
-  "categoryId": null,
+  "topicId": null,
   "status": "DRAFT"
 }
 ```
@@ -283,11 +368,15 @@ Success: `201 Created`.
 Ketentuan:
 
 - Title wajib dan maksimal 255 karakter.
+- Subtitle bersifat opsional dan maksimal 200 karakter.
+- Subtitle kosong atau hanya berisi spasi akan disimpan sebagai `null`.
 - Content Markdown wajib diisi.
 - Status harus `DRAFT` atau `PUBLISHED`.
-- Category ID bersifat opsional.
+- Topic ID bersifat opsional dan dapat bernilai `null`.
+- Jika Topic ID diberikan, topic harus tersedia di database.
 - User ID diambil dari access token.
 - Slug dibuat secara unik oleh backend.
+- `publishedAt` diisi ketika artikel dibuat dengan status `PUBLISHED`.
 
 ### PUT `/articles/:articleId`
 
@@ -302,7 +391,9 @@ Contoh:
 ```json
 {
   "title": "Updated Article Title",
+  "subtitle": "Updated article subtitle",
   "contentMarkdown": "# Updated Content",
+  "topicId": null,
   "status": "PUBLISHED"
 }
 ```
@@ -312,8 +403,13 @@ Success: `200 OK`.
 Ketentuan:
 
 - Hanya pemilik artikel yang dapat memperbarui artikel.
-- Field yang tidak dikirim tidak perlu diubah.
-- Status harus valid.
+- Field yang tidak dikirim tidak akan diubah.
+- Title maksimal 255 karakter.
+- Subtitle maksimal 200 karakter.
+- Subtitle dapat dihapus dengan mengirim `null` atau string kosong.
+- Topic ID dapat dihapus dengan mengirim `null`.
+- Jika Topic ID diberikan, topic harus tersedia di database.
+- Status harus `DRAFT` atau `PUBLISHED`.
 - Slug yang sudah dibuat tidak berubah ketika artikel diperbarui.
 - `publishedAt` diperbarui ketika status publikasi berubah.
 
@@ -441,7 +537,112 @@ Possible errors:
 | 404    | Artikel tidak ditemukan, bukan milik user, atau cover image tidak tersedia |
 | 500    | Internal server error                                                      |
 
-## 5. User Profile Image Endpoints
+## 5. Unified Search Endpoint
+
+### GET `/search`
+
+Mencari artikel, topic, dan pengguna secara bersamaan menggunakan satu keyword.
+
+Endpoint ini bersifat publik dan tidak memerlukan authentication.
+
+**Query Parameters**
+
+| Parameter | Type   | Required | Description                              |
+| --------- | ------ | -------- | ---------------------------------------- |
+| `q`       | String | Yes      | Keyword pencarian, maksimal 100 karakter |
+
+**Search Behavior**
+
+Pencarian dilakukan secara case-insensitive menggunakan metode `contains`.
+
+Data yang dicari:
+
+- **Articles:** berdasarkan `title`, `subtitle`, dan `contentMarkdown`. Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+- **Topics:** berdasarkan `name` dan `slug`.
+- **Users:** berdasarkan `name` dan `username`.
+
+Setiap kategori menampilkan maksimal 10 hasil. Artikel diurutkan berdasarkan `publishedAt` terbaru, sedangkan topic dan pengguna diurutkan berdasarkan nama secara ascending.
+
+**Example Request**
+
+```http
+GET /api/v1/search?q=programming
+```
+
+**Success Response (200 OK)**
+
+```json
+{
+  "success": true,
+  "data": {
+    "articles": [
+      {
+        "id": "article-uuid",
+        "title": "Introduction to Programming",
+        "subtitle": "Getting Started",
+        "slug": "introduction-to-programming",
+        "coverImagePath": "articles/article-uuid/image.webp",
+        "publishedAt": "2026-12-10T10:00:00.000Z",
+        "author": {
+          "id": "user-uuid",
+          "name": "John Doe",
+          "username": "johndoe"
+        },
+        "topic": {
+          "id": "topic-uuid",
+          "name": "Programming",
+          "slug": "programming"
+        }
+      }
+    ],
+    "topics": [
+      {
+        "id": "topic-uuid",
+        "name": "Programming",
+        "slug": "programming"
+      }
+    ],
+    "users": [
+      {
+        "id": "user-uuid",
+        "name": "John Doe",
+        "username": "johndoe",
+        "bio": "Software developer",
+        "profileImagePath": "profiles/user-uuid/image.webp"
+      }
+    ]
+  }
+}
+```
+
+**Error Response (400 Bad Request)**
+
+Query parameter tidak tersedia atau kosong:
+
+```json
+{
+  "success": false,
+  "message": "Search query is required"
+}
+```
+
+Query melebihi 100 karakter:
+
+```json
+{
+  "success": false,
+  "message": "Search query must not exceed 100 characters"
+}
+```
+
+**Implementation Notes**
+
+- Pencarian artikel, topic, dan pengguna dijalankan secara paralel menggunakan `Promise.all()`.
+- Artikel draft tidak ditampilkan dalam hasil pencarian publik.
+- Data sensitif pengguna seperti email dan password hash tidak disertakan.
+- Endpoint belum menggunakan pagination; setiap kategori dibatasi maksimal 10 hasil.
+
+## 6. User Profile Image Endpoints
 
 ### POST `/users/me/profile-image`
 
@@ -536,7 +737,7 @@ Possible errors:
 | 404    | User atau foto profil tidak ditemukan        |
 | 500    | Internal server error                        |
 
-## 6. Comment Endpoints
+## 7. Comment Endpoints
 
 ### POST `/comments/articles/:articleId`
 
@@ -757,7 +958,7 @@ Possible errors:
 | 404    | Komentar tidak ditemukan atau bukan milik user |
 | 500    | Internal server error                          |
 
-## 7. Like Endpoints
+## 8. Like Endpoints
 
 ### POST `/likes/articles/:articleId`
 
@@ -916,7 +1117,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 8. Bookmark Endpoints
+## 9. Bookmark Endpoints
 
 ### POST `/bookmarks/articles/:articleId`
 
@@ -1036,7 +1237,7 @@ Response:
           "name": "Example User",
           "username": "example"
         },
-        "category": null
+        "topic": null
       }
     }
   ],
@@ -1057,7 +1258,7 @@ Business rules:
 - Daftar bookmark diurutkan berdasarkan `createdAt DESC`.
 - Pagination menggunakan default page 1 dan limit 10.
 - Maksimal limit adalah 50.
-- Data artikel mencakup informasi author dan category.
+- Data artikel mencakup informasi author dan topic.
 
 Possible errors:
 
@@ -1105,7 +1306,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 9. Error Response Convention
+## 10. Error Response Convention
 
 Format error umum:
 
@@ -1131,7 +1332,7 @@ HTTP status code yang digunakan:
 
 Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, atau informasi internal lainnya pada production.
 
-## 10. Current API Implementation Status
+## 11. Current API Implementation Status
 
 | Module   | Endpoint                     | Status      |
 | -------- | ---------------------------- | ----------- |
@@ -1145,6 +1346,9 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Article  | Create Article               | Implemented |
 | Article  | Update Article               | Implemented |
 | Article  | Delete Article               | Implemented |
+| Article  | Upload Article Cover Image   | Implemented |
+| Article  | Delete Article Cover Image   | Implemented |
+| Search   | Unified Search               | Implemented |
 | Comment  | Create Comment               | Implemented |
 | Comment  | Get Comments                 | Implemented |
 | Comment  | Update Comment               | Implemented |
@@ -1159,8 +1363,6 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Bookmark | Get Bookmark Status          | Implemented |
 | User     | Upload Profile Image         | Implemented |
 | User     | Delete Profile Image         | Implemented |
-| Article  | Upload Article Cover Image   | Implemented |
-| Article  | Delete Article Cover Image   | Implemented |
 
 Status `Implemented` menunjukkan endpoint sudah dibuat dalam kode backend. Status tersebut belum berarti seluruh test case telah dijalankan dan dinyatakan lulus.
 
@@ -1190,5 +1392,6 @@ Pengujian yang telah berhasil diselesaikan:
 - Bookmark: Create Bookmark, Duplicate Bookmark Prevention, Delete Bookmark, Get My Bookmarks, Pagination, Get Bookmark Status, dan User Data Isolation.
 - User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
 - Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
+- Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.
 
 Hasil pengujian aktual dicatat berdasarkan endpoint dan skenario yang telah dijalankan.

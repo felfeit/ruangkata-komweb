@@ -8,6 +8,7 @@ const commentRoutes = require("./routes/comment.routes");
 const likeRoutes = require("./routes/like.routes");
 const bookmarkRoutes = require("./routes/bookmark.routes");
 const userRoutes = require("./routes/user.routes");
+const searchRoutes = require("./routes/search.routes");
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/likes", likeRoutes);
 app.use("/api/v1/bookmarks", bookmarkRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/search", searchRoutes);
 
 // Global error handler
 app.use((err, req, res, next) => {
