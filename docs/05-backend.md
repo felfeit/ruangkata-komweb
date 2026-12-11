@@ -5,22 +5,27 @@
 Backend menggunakan:
 
 - Node.js
-- Express.js
+- Express.js 5
 - Prisma ORM 6.19.3
 - PostgreSQL (Supabase)
 - JSON Web Token (JWT)
-- bcrypt
-- Supabase Storage (untuk penyimpanan file)
+- bcryptjs untuk password hashing
+- Supabase JavaScript Client
+- Supabase Storage untuk penyimpanan gambar
+- Multer untuk menerima file upload
+- Sharp untuk pemrosesan gambar
 
 Backend bertanggung jawab atas:
 
-- REST API dan validasi request.
-- Authentication dan authorization.
-- Business logic aplikasi.
-- Database access melalui Prisma.
-- Upload dan penghapusan file melalui Storage API.
-- Error handling dan response yang konsisten.
-- Validasi ownership terhadap resource pengguna.
+- Menyediakan REST API.
+- Memvalidasi request dan input pengguna.
+- Menangani authentication dan authorization.
+- Menjalankan business logic aplikasi.
+- Mengakses database melalui Prisma ORM.
+- Mengunggah dan menghapus file melalui Supabase Storage.
+- Memproses gambar sebelum disimpan.
+- Menangani error dan menghasilkan response yang konsisten.
+- Memastikan ownership terhadap resource pengguna.
 
 Frontend hanya berkomunikasi dengan Express REST API. Akses database dan Supabase Storage dilakukan melalui backend.
 
@@ -76,12 +81,14 @@ Struktur dapat berkembang ketika fitur baru ditambahkan.
 
 ## 3. Layer Responsibilities
 
+Backend menggunakan pemisahan tanggung jawab agar kode lebih mudah dikembangkan dan dipelihara.
+
 - **Routes:** Memetakan HTTP method dan URL ke middleware serta controller.
-- **Middlewares:** Menangani autentikasi, authorization, ownership check, dan validasi umum.
+- **Middlewares:** Menangani authentication, authorization, ownership check, dan validasi request tertentu.
 - **Controllers:** Membaca request, memanggil service, dan membentuk HTTP response.
 - **Services:** Menangani business logic, validasi bisnis, dan operasi database.
-- **Config:** Menginisialisasi Prisma dan dependency eksternal.
-- **Utils:** Menyediakan helper reusable seperti JWT utility.
+- **Config:** Menginisialisasi Prisma dan dependency eksternal seperti Supabase.
+- **Utils:** Menyediakan helper reusable seperti JWT utility dan image processing utility.
 
 Hindari menempatkan seluruh business logic di route atau controller.
 
@@ -100,10 +107,11 @@ Auth endpoints:
 
 ### Token Configuration
 
-- Access token: 15 menit.
-- Refresh token: 14 hari.
-- Access token dikirim melalui response JSON dan digunakan pada Authorization header.
-- Refresh token disimpan di cookie HttpOnly.
+- Access token berlaku selama 15 menit.
+- Refresh token berlaku selama 14 hari.
+- Access token dikirim melalui response JSON.
+- Access token digunakan melalui Authorization header.
+- Refresh token disimpan dalam cookie HttpOnly.
 - Refresh token disimpan dalam database sebagai SHA-256 hash, bukan plaintext.
 
 Cookie refresh token menggunakan konfigurasi:
@@ -113,11 +121,22 @@ Cookie refresh token menggunakan konfigurasi:
 - `Secure: true` pada production.
 - Path: `/api/v1/auth`
 
-Refresh token menggunakan rotation. Setiap refresh yang berhasil mencabut token sebelumnya dan menerbitkan token baru.
+### Refresh Token Rotation
+
+Refresh token menggunakan mekanisme rotation.
+
+Setiap refresh yang berhasil:
+
+1. Memvalidasi refresh token dari cookie.
+2. Memeriksa token terhadap data yang tersimpan di database.
+3. Mencabut refresh token sebelumnya.
+4. Menerbitkan refresh token baru.
+5. Memperbarui cookie refresh token.
+6. Mengembalikan access token baru.
 
 Jika refresh token yang sudah pernah digunakan dipakai kembali, backend melakukan reuse detection dan mencabut sesi aktif milik pengguna tersebut.
 
-Jalankan `require("dotenv").config()` sebelum mengimpor modul yang membaca environment variables ketika module initialization.
+Refresh token tidak boleh digunakan sebagai Bearer token pada Authorization header.
 
 ## 5. Authentication Middleware
 
@@ -130,13 +149,13 @@ Middleware `authenticateToken` bertanggung jawab untuk:
 5. Memasang informasi user ke `req.user`.
 6. Meneruskan request ke middleware atau controller berikutnya.
 
-Informasi user yang tersedia pada `req.user` saat ini:
+Informasi user yang tersedia pada `req.user`:
 
 - `id`
 - `username`
 - `email`
 
-Endpoint privat harus menggunakan middleware ini.
+Endpoint privat harus menggunakan middleware authentication.
 
 Jangan mempercayai `userId` dari request body untuk menentukan pemilik resource. Identitas user harus berasal dari `req.user.id`.
 
@@ -155,7 +174,7 @@ Jika resource tidak ditemukan atau bukan milik pengguna, middleware mengembalika
 
 Pendekatan ini menghindari pengungkapan apakah resource milik pengguna lain benar-benar tersedia.
 
-Ownership check juga dilakukan pada operasi penghapusan di service layer sebagai lapisan perlindungan tambahan.
+Ownership check juga diterapkan pada operasi tertentu di service layer sebagai perlindungan tambahan.
 
 ## 7. Article Module
 
@@ -167,23 +186,146 @@ Article service menangani operasi:
 - Get My Articles.
 - Update Article.
 - Delete Article.
+- Upload Article Cover Image.
+- Delete Article Cover Image.
 
 ### Article Business Rules
 
-- Artikel baru dapat dibuat oleh pengguna terautentikasi.
+#### Create Article
+
+- Artikel baru hanya dapat dibuat oleh pengguna terautentikasi.
 - `userId` artikel berasal dari access token.
-- Judul wajib diisi dan maksimal 255 karakter.
-- Konten Markdown wajib diisi.
-- Artikel memiliki status `DRAFT` atau `PUBLISHED`.
-- `categoryId` bersifat opsional dan harus merujuk kategori yang tersedia.
+- Title wajib diisi dan maksimal 255 karakter.
+- Subtitle bersifat opsional dan maksimal 200 karakter.
+- Subtitle kosong atau hanya berisi spasi disimpan sebagai `null`.
+- Content Markdown wajib diisi.
+- Status artikel harus `DRAFT` atau `PUBLISHED`.
+- `topicId` bersifat opsional dan dapat bernilai `null`.
+- Jika `topicId` diberikan, topic harus tersedia di database.
+- Slug dibuat secara unik oleh backend.
+- `publishedAt` diisi ketika artikel dibuat dengan status `PUBLISHED`.
+
+#### Read Articles
+
 - Artikel publik hanya menampilkan artikel berstatus `PUBLISHED`.
 - Artikel draft tidak ditampilkan pada endpoint publik.
-- Pengguna hanya dapat mengubah atau menghapus artikel miliknya.
-- `publishedAt` diatur ketika artikel diterbitkan dan diperbarui ketika status publikasi berubah.
+- Pengguna dapat melihat artikel miliknya melalui endpoint `/articles/my`.
+- Endpoint `/articles/my` dapat menampilkan artikel draft dan published.
+- Daftar artikel menggunakan pagination dengan default page 1 dan limit 10.
+- Maksimal limit adalah 50.
+- Pencarian artikel saat ini menggunakan judul dan tidak membedakan huruf besar dan kecil.
+- Parameter pencarian maksimal 100 karakter.
 
-Slug dibuat secara unik ketika artikel dibuat dan dipertahankan ketika artikel diperbarui.
+#### Update Article
 
-## 8. Comment Module
+- Hanya pemilik artikel yang dapat memperbarui artikel.
+- Field yang tidak dikirim tidak akan diubah.
+- Subtitle dapat dihapus dengan mengirim `null` atau string kosong.
+- `topicId` dapat dihapus dengan mengirim `null`.
+- Jika `topicId` diberikan, topic harus tersedia di database.
+- Status harus `DRAFT` atau `PUBLISHED`.
+- Slug yang sudah dibuat tidak berubah ketika artikel diperbarui.
+- `publishedAt` diperbarui ketika status publikasi berubah.
+
+#### Delete Article
+
+- Hanya pemilik artikel yang dapat menghapus artikel.
+- Penghapusan artikel juga menghapus komentar, like, dan bookmark terkait melalui cascade database.
+
+## 8. Topic Management
+
+Aplikasi menggunakan entitas `Topic` untuk mengelompokkan artikel berdasarkan topik pembahasan.
+
+Topic disimpan dalam tabel `topics` dan memiliki:
+
+- `id`
+- `name`
+- `slug`
+- `createdAt`
+
+### Article and Topic Relationship
+
+- Satu topic dapat memiliki banyak artikel.
+- Satu artikel dapat memiliki satu topic atau tidak memiliki topic.
+- Relasi artikel menggunakan `topicId`.
+- `topicId` bersifat nullable.
+- Jika topic dihapus, relasi artikel diatur menjadi `null` melalui `ON DELETE SET NULL`.
+
+Artikel yang tidak memiliki topic tetap dapat dibuat dan ditampilkan.
+
+Saat ini article service menggunakan relasi `topic` untuk menyertakan informasi topic pada response artikel.
+
+Pengelolaan relasi topic pada artikel dilakukan melalui field `topicId`.
+
+## 9. Unified Search Module
+
+Unified Search memungkinkan pengguna mencari artikel, topic, dan user melalui satu endpoint dengan satu parameter pencarian.
+
+### Search Endpoint
+
+Endpoint:
+
+`GET /api/v1/search?q={keyword}`
+
+Contoh:
+
+`GET /api/v1/search?q=programming`
+
+Endpoint ini bersifat public sehingga tidak memerlukan authentication.
+
+### Search Behavior
+
+Search service menjalankan pencarian artikel, topic, dan user secara paralel menggunakan `Promise.all`.
+
+| Search Target | Fields Searched                        | Conditions                              |
+| ------------- | -------------------------------------- | --------------------------------------- |
+| Articles      | `title`, `subtitle`, `contentMarkdown` | Hanya artikel dengan status `PUBLISHED` |
+| Topics        | `name`, `slug`                         | Tidak ada filter tambahan               |
+| Users         | `name`, `username`                     | Tidak ada filter tambahan               |
+
+Ketentuan pencarian:
+
+- Pencarian menggunakan metode `contains` dengan mode `insensitive`.
+- Parameter `q` wajib diisi dan tidak boleh hanya berisi whitespace.
+- Panjang keyword maksimal 100 karakter.
+- Setiap kategori hasil pencarian dibatasi maksimal 10 data.
+- Hasil artikel diurutkan berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- Hasil topic dan user diurutkan berdasarkan nama secara ascending.
+- Artikel berstatus `DRAFT` tidak disertakan dalam hasil pencarian.
+- Data sensitif seperti email dan password hash tidak disertakan dalam hasil pencarian user.
+
+### Search Response
+
+Response berhasil memiliki tiga kelompok hasil:
+
+- `articles`: daftar artikel yang cocok dengan keyword.
+- `topics`: daftar topic yang cocok dengan keyword.
+- `users`: daftar user yang cocok dengan keyword.
+
+Jika tidak ada hasil pada salah satu kategori, service mengembalikan array kosong untuk kategori tersebut.
+
+### Validation
+
+Search service melakukan validasi terhadap parameter pencarian:
+
+| Condition                                | Error Message                                 |
+| ---------------------------------------- | --------------------------------------------- |
+| Parameter `q` kosong atau tidak tersedia | `Search query is required`                    |
+| Panjang keyword lebih dari 100 karakter  | `Search query must not exceed 100 characters` |
+
+### Search Service Responsibilities
+
+Search service bertanggung jawab untuk:
+
+- Memvalidasi keyword pencarian.
+- Mencari artikel yang telah dipublikasikan.
+- Mencari topic berdasarkan nama atau slug.
+- Mencari user berdasarkan nama atau username.
+- Mengembalikan hasil pencarian dalam satu response.
+
+Unified Search menggunakan Prisma untuk mengakses database dan tidak mengakses Supabase secara langsung dari frontend.
+
+## 10. Comment Module
 
 Comment service menangani operasi:
 
@@ -227,7 +369,7 @@ Comment service menangani operasi:
 - Tidak ada batas waktu penghapusan.
 - Komentar yang tidak ditemukan atau bukan milik pengguna menghasilkan `404 Not Found`.
 
-## 9. Like Module
+## 11. Like Module
 
 Like service menangani operasi:
 
@@ -266,7 +408,7 @@ Like service menangani operasi:
 - Status like diperiksa berdasarkan kombinasi `userId` dan `articleId`.
 - Mengembalikan `isLiked: true` jika pengguna sudah memberikan like, dan `false` jika belum.
 
-## 10. Bookmark Module
+## 12. Bookmark Module
 
 Bookmark service menangani operasi:
 
@@ -301,7 +443,7 @@ Bookmark service menangani operasi:
 - Menggunakan pagination dengan default page 1 dan limit 10.
 - Maksimal limit adalah 50.
 - Daftar bookmark diurutkan berdasarkan waktu penyimpanan terbaru (`createdAt DESC`).
-- Data artikel mencakup informasi author dan category.
+- Data artikel mencakup informasi author dan topic.
 
 #### Read Bookmark Status
 
@@ -309,7 +451,7 @@ Bookmark service menangani operasi:
 - Status bookmark diperiksa berdasarkan kombinasi `userId` dan `articleId`.
 - Mengembalikan `isBookmarked: true` jika artikel sudah disimpan, dan `false` jika belum.
 
-## 11. Image Management
+## 13. Image Management
 
 Image management menangani upload, pemrosesan, penyimpanan, penggantian, dan penghapusan gambar melalui Supabase Storage.
 
@@ -329,6 +471,8 @@ Aplikasi menggunakan dua public storage bucket:
 | `article-images` | Menyimpan cover image artikel  |
 
 Kedua bucket menggunakan konfigurasi public sehingga gambar dapat diakses melalui public URL.
+
+Karena bucket bersifat public, siapa pun yang memiliki URL gambar dapat melihat file tersebut. Hal ini juga berlaku untuk cover image artikel yang masih berstatus `DRAFT`.
 
 Credential Supabase Storage hanya digunakan oleh backend. Secret key tidak boleh diekspos ke frontend.
 
@@ -414,16 +558,16 @@ File disimpan menggunakan UUID untuk menghindari konflik nama.
 Contoh storage path:
 
 ```text
-profile-images/
-└── users/
-    └── {userId}/
-        └── {imageUuid}.webp
+users/
+└── {userId}/
+    └── {imageUuid}.webp
 
-article-images/
-└── articles/
-    └── {articleId}/
-        └── {imageUuid}.webp
+articles/
+└── {articleId}/
+    └── {imageUuid}.webp
 ```
+
+Path tersebut berada di dalam bucket masing-masing.
 
 ### Storage Deletion Handling
 
@@ -433,7 +577,27 @@ Jika penghapusan file lama gagal, backend mencatat error pada server log. Operas
 
 Penghapusan file yang gagal dapat meninggalkan orphaned file di Storage dan perlu ditangani melalui proses cleanup jika diperlukan.
 
-## 12. Error Handling
+## 14. Database Access and RLS
+
+Database menggunakan PostgreSQL yang disediakan oleh Supabase dan diakses melalui Prisma ORM.
+
+Backend menggunakan credential database dengan hak akses istimewa untuk menjalankan operasi aplikasi.
+
+Row Level Security (RLS) telah diaktifkan pada tabel aplikasi dan privilege langsung untuk role `anon` dan `authenticated` dibatasi.
+
+Namun, koneksi backend menggunakan credential istimewa yang dapat melewati kebijakan RLS. Karena itu, RLS bukan satu-satunya lapisan perlindungan data.
+
+Backend tetap wajib melakukan:
+
+- Authentication sebelum mengakses endpoint privat.
+- Authorization sesuai kebutuhan operasi.
+- Ownership check sebelum mengubah atau menghapus resource.
+- Validasi user ID dari access token.
+- Validasi relasi dan kepemilikan data pada service layer.
+
+Frontend tidak boleh mengakses tabel aplikasi secara langsung melalui Supabase Client.
+
+## 15. Error Handling
 
 Error handling terpusat berada di `app.js`.
 
@@ -461,16 +625,16 @@ Error server dengan status 500 atau lebih tidak mengekspos detail exception kepa
 
 Jangan mengembalikan stack trace, detail SQL, secret, password hash, atau refresh token hash pada production.
 
-## 13. Validation and Security Checklist
+## 16. Validation and Security Considerations
 
-Sebelum API dianggap siap:
+Validasi dan keamanan yang perlu diterapkan pada backend:
 
 - Validasi tipe, panjang, dan format setiap input.
 - Normalisasi email dan username.
 - Validasi UUID pada route parameter.
 - Batasi ukuran request body dan upload.
 - Terapkan rate limit terutama pada authentication dan upload.
-- Gunakan parameterized ORM queries.
+- Gunakan Prisma ORM untuk operasi database.
 - Sanitasi konten Markdown ketika dirender menjadi HTML.
 - Jangan mengembalikan password hash atau token hash.
 - Jangan log password, token, cookie, atau secret.
@@ -483,7 +647,9 @@ Sebelum API dianggap siap:
 - Jangan mengekspos Supabase Secret Key ke frontend.
 - Simpan storage path pada database, bukan public URL.
 
-## 14. Environment Variables
+Rate limiting, sanitasi Markdown, dan pengamanan tambahan lainnya perlu dipastikan implementasinya sebelum dinyatakan sebagai fitur yang sudah aktif.
+
+## 17. Environment Variables
 
 Environment variables disimpan di `.env` dan tidak boleh di-commit ke repository.
 
@@ -511,35 +677,49 @@ CLIENT_URL=http://localhost:5173
 
 Keterangan:
 
+- `PORT`: Port yang digunakan oleh Express server.
+- `NODE_ENV`: Environment aplikasi.
+- `DATABASE_URL`: Connection string database untuk Prisma.
+- `DIRECT_URL`: Direct connection string database untuk kebutuhan migration.
+- `JWT_ACCESS_SECRET`: Secret untuk access token.
+- `JWT_REFRESH_SECRET`: Secret untuk refresh token.
+- `JWT_ACCESS_EXPIRES_IN`: Masa berlaku access token.
+- `JWT_REFRESH_EXPIRES_IN`: Masa berlaku refresh token.
 - `SUPABASE_URL`: URL project Supabase.
 - `SUPABASE_SECRET_KEY`: Secret key untuk akses Supabase dari backend.
 - `SUPABASE_ARTICLE_IMAGE_STORAGE_BUCKET`: Nama bucket untuk cover image artikel.
 - `SUPABASE_PROFILE_IMAGE_STORAGE_BUCKET`: Nama bucket untuk foto profil pengguna.
+- `CLIENT_URL`: URL frontend yang digunakan oleh konfigurasi aplikasi.
 
 Gunakan `.env.example` sebagai template tanpa credential asli.
 
 Jangan pernah membagikan atau meng-commit isi `.env`. Supabase Secret Key hanya boleh digunakan pada backend dan tidak boleh dikirim ke frontend.
 
-## 15. Current Implementation Status
+## 18. Current Implementation Status
 
-| Module                     | Status Implementasi | Status Pengujian                               |
-| -------------------------- | ------------------- | ---------------------------------------------- |
-| Prisma Setup               | Implemented         | Initial migration berhasil                     |
-| Authentication             | Implemented         | Seluruh simulasi pengujian berhasil            |
-| Article CRUD               | Implemented         | Seluruh simulasi pengujian berhasil            |
-| Comment CRUD               | Implemented         | Seluruh simulasi pengujian berhasil            |
-| Like                       | Implemented         | Seluruh simulasi pengujian berhasil            |
-| Bookmark                   | Implemented         | Seluruh simulasi pengujian berhasil            |
-| Profile Image Upload       | Implemented         | Upload, replace, delete, dan validasi berhasil |
-| Article Cover Image Upload | Implemented         | Upload, replace, delete, dan validasi berhasil |
+| Module              | Implementation Status | Testing Status                                                                    |
+| ------------------- | --------------------- | --------------------------------------------------------------------------------- | --- |
+| Prisma Setup        | Implemented           | Migration berhasil diterapkan                                                     |
+| Authentication      | Implemented           | Register, Login, Refresh, dan Logout berhasil diuji                               |
+| Article CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
+| Comment CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
+| Like                | Implemented           | Create, Duplicate Prevention, Delete, Count, dan Status berhasil diuji            |
+| Bookmark            | Implemented           | Create, Duplicate Prevention, Delete, List, Pagination, dan Status berhasil diuji |
+| Profile Image       | Implemented           | Upload, Replace, Delete, dan Validation berhasil diuji                            |
+| Article Cover Image | Implemented           | Upload, Replace, Delete, Ownership, dan Validation berhasil diuji                 |
+| Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |     |
+| Unified Search      | Implemented           | Article Search, Topic Search, User Search, dan Validation berhasil diuji          |
 
 Status implementasi berarti kode fitur sudah dibuat. Status pengujian menunjukkan skenario yang telah dijalankan dan dinyatakan berhasil.
 
-## 16. Development and Migration Policy
+## 19. Development and Migration Policy
 
 - Setiap perubahan schema harus memiliki migration bernama.
 - Commit file migration bersama perubahan kode.
 - Jangan mengubah migration yang sudah diterapkan di environment bersama.
 - Buat migration baru untuk perubahan schema berikutnya.
 - Review SQL hasil generate sebelum menerapkan perubahan sensitif.
+- Jalankan Prisma validation sebelum migration diterapkan.
+- Jalankan Prisma Client generation setelah perubahan schema.
+- Pastikan migration sudah diterapkan pada database target.
 - Pastikan dokumentasi tetap selaras dengan `schema.prisma`, migration, dan implementasi API.

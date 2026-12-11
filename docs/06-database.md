@@ -16,12 +16,12 @@ Database menjadi sumber utama data aplikasi. Seluruh akses database dari fronten
 
 ## 2. Tables
 
-Database aplikasi memiliki tujuh tabel utama dan satu tabel tambahan untuk manajemen refresh token.
+Database aplikasi memiliki enam tabel utama dan satu tabel tambahan untuk manajemen refresh token.
 
 | Table            | Fungsi                                   |
 | ---------------- | ---------------------------------------- |
 | `users`          | Akun dan profil pengguna                 |
-| `categories`     | Kategori artikel                         |
+| `topics`         | Topik artikel                            |
 | `articles`       | Konten artikel dan status publikasi      |
 | `comments`       | Komentar pengguna pada artikel           |
 | `likes`          | Like pengguna pada artikel               |
@@ -37,7 +37,7 @@ users 1 ─── * likes
 users 1 ─── * bookmarks
 users 1 ─── * refresh_tokens
 
-categories 1 ─── * articles
+topics 1 ─── * articles
 
 articles 1 ─── * comments
 articles 1 ─── * likes
@@ -50,9 +50,9 @@ Keterangan:
 - Satu user dapat membuat banyak komentar.
 - Satu user dapat memberikan banyak like dan bookmark.
 - Satu user dapat memiliki banyak refresh token.
-- Satu kategori dapat digunakan oleh banyak artikel.
+- Satu topic dapat digunakan oleh banyak artikel.
 - Satu artikel dapat memiliki banyak komentar, like, dan bookmark.
-- Artikel dapat tidak memiliki kategori karena relasi kategori bersifat opsional.
+- Artikel dapat tidak memiliki topic karena relasi topic bersifat opsional.
 
 ## 4. Important Constraints
 
@@ -63,7 +63,7 @@ Keterangan:
 - `email`: unique.
 - `profile_image_path`: nullable storage path foto profil pengguna.
 
-### Categories
+### Topics
 
 - `id`: UUID primary key.
 - `name`: unique.
@@ -73,9 +73,10 @@ Keterangan:
 
 - `id`: UUID primary key.
 - `user_id`: foreign key ke `users.id`.
-- `category_id`: nullable foreign key ke `categories.id`.
+- `topic_id`: nullable foreign key ke `topics.id`.
 - `slug`: unique.
 - `title`: maksimal 255 karakter.
+- `subtitle`: nullable, maksimal 200 karakter.
 - `status`: enum `DRAFT` atau `PUBLISHED`.
 
 ### Comments
@@ -115,7 +116,7 @@ Relasi foreign key menggunakan aturan berikut:
 | User → Likes          | Cascade   |
 | User → Bookmarks      | Cascade   |
 | User → Refresh Tokens | Cascade   |
-| Category → Articles   | Set Null  |
+| Topic → Articles      | Set Null  |
 | Article → Comments    | Cascade   |
 | Article → Likes       | Cascade   |
 | Article → Bookmarks   | Cascade   |
@@ -124,7 +125,9 @@ Konsekuensi:
 
 - Menghapus user juga menghapus artikel, komentar, like, bookmark, dan refresh token miliknya.
 - Menghapus artikel juga menghapus komentar, like, dan bookmark yang terkait.
-- Menghapus kategori tidak menghapus artikel. `category_id` pada artikel terkait menjadi `NULL`.
+- Menghapus topic tidak menghapus artikel. `topic_id` pada artikel terkait menjadi `NULL`.
+
+Penghapusan record melalui foreign key cascade tidak otomatis menghapus file dari Supabase Storage. Penghapusan file fisik perlu ditangani secara terpisah oleh backend agar tidak meninggalkan orphaned file.
 
 ## 6. User Fields and Profile Image
 
@@ -172,25 +175,24 @@ enum ArticleStatus {
 
 Field utama artikel:
 
-| Field              | Keterangan                   |
-| ------------------ | ---------------------------- |
-| `id`               | UUID artikel                 |
-| `user_id`          | Pemilik artikel              |
-| `category_id`      | Kategori opsional            |
-| `title`            | Judul artikel                |
-| `slug`             | Identifier artikel yang unik |
-| `content_markdown` | Konten Markdown              |
-| `cover_image_path` | Path gambar cover di Storage |
-| `status`           | Status publikasi             |
-| `published_at`     | Waktu publikasi              |
-| `created_at`       | Waktu pembuatan              |
-| `updated_at`       | Waktu pembaruan              |
+| Field              | Keterangan                              |
+| ------------------ | --------------------------------------- |
+| `id`               | UUID artikel                            |
+| `user_id`          | Pemilik artikel                         |
+| `topic_id`         | Topik opsional                          |
+| `title`            | Judul artikel, maksimal 255 karakter    |
+| `subtitle`         | Subtitle artikel, maksimal 200 karakter |
+| `slug`             | Identifier artikel yang unik            |
+| `content_markdown` | Konten Markdown                         |
+| `cover_image_path` | Path gambar cover di Storage            |
+| `status`           | Status publikasi                        |
+| `published_at`     | Waktu publikasi                         |
+| `created_at`       | Waktu pembuatan                         |
+| `updated_at`       | Waktu pembaruan                         |
 
-Cover image menggunakan bucket `article-images` dan kolom
-`cover_image_path` bersifat nullable. Artikel dapat dibuat tanpa cover image.
+Cover image menggunakan bucket `article-images` dan kolom `cover_image_path` bersifat nullable. Artikel dapat dibuat tanpa cover image.
 
-Gambar diproses oleh backend menggunakan Sharp dan dikonversi menjadi
-WebP dengan ukuran maksimal 1 MB serta dimensi maksimal 1600 × 1200 piksel.
+Gambar diproses oleh backend menggunakan Sharp dan dikonversi menjadi WebP dengan ukuran maksimal 1 MB serta dimensi maksimal 1600 × 1200 piksel.
 
 ## 8. Comment Fields and Business Rules
 
@@ -300,7 +302,7 @@ Ketika refresh token dirotasi, record token lama dicabut dan record baru dibuat.
 Environment variables:
 
 - `DATABASE_URL`: connection string untuk runtime.
-- `DIRECT_URL`: koneksi direct/session yang digunakan untuk migration.
+- `DIRECT_URL`: connection string untuk kebutuhan migration.
 
 Transaction Pooler umumnya menggunakan port 6543, sedangkan Direct Connection atau Session Pooler umumnya menggunakan port 5432.
 
@@ -310,7 +312,7 @@ Pada setup Prisma 6 saat ini:
 - `schema.prisma` menggunakan `DIRECT_URL` sebagai `directUrl`.
 - `prisma.config.ts` mengarahkan migration ke `DIRECT_URL`.
 
-Pastikan connection string sesuai konfigurasi Supabase. Jangan commit connection string asli.
+Pastikan connection string sesuai konfigurasi Supabase dan file konfigurasi Prisma. Jangan commit connection string asli.
 
 ## 13. Row Level Security
 
@@ -322,7 +324,7 @@ Karena itu:
 
 - Jangan pernah mengekspos credential database ke frontend.
 - Terapkan authentication dan ownership check di Express.
-- Terapkan kebijakan RLS/revoke yang sama pada tabel baru bila diperlukan.
+- Terapkan kebijakan RLS dan revoke yang sama pada tabel baru bila diperlukan.
 - Tinjau default privileges ketika menambah tabel atau sequence.
 - Jangan menganggap RLS sebagai pengganti authorization di backend.
 
@@ -339,22 +341,24 @@ Express dan Prisma menjadi jalur akses database aplikasi.
 
 ## 15. Current Database Implementation
 
-| Area                         | Status             |
-| ---------------------------- | ------------------ |
-| Users                        | Schema implemented |
-| User profile image path      | Schema implemented |
-| Categories                   | Schema implemented |
-| Articles                     | Schema implemented |
-| Article cover image path     | Schema implemented |
-| Comments                     | Schema implemented |
-| Likes                        | Schema implemented |
-| Bookmarks                    | Schema implemented |
-| Refresh Tokens               | Schema implemented |
-| Article relationships        | Defined            |
-| Comment relationships        | Defined            |
-| Like relationships           | Defined            |
-| Cascade and SetNull behavior | Defined            |
-| Profile image migration      | Applied            |
-| Initial database migration   | Applied previously |
+| Area                                                | Status             |
+| --------------------------------------------------- | ------------------ |
+| Users                                               | Schema implemented |
+| User profile image path                             | Schema implemented |
+| Topics                                              | Schema implemented |
+| Articles                                            | Schema implemented |
+| Article cover image path                            | Schema implemented |
+| Article subtitle                                    | Schema implemented |
+| Comments                                            | Schema implemented |
+| Likes                                               | Schema implemented |
+| Bookmarks                                           | Schema implemented |
+| Refresh Tokens                                      | Schema implemented |
+| Article relationships                               | Defined            |
+| Comment relationships                               | Defined            |
+| Like relationships                                  | Defined            |
+| Cascade and SetNull behavior                        | Defined            |
+| Profile image migration                             | Applied            |
+| Categories to Topics and Article Subtitle Migration | Applied            |
+| Initial database migration                          | Applied previously |
 
 Gunakan `prisma/schema.prisma` dan folder `prisma/migrations/` sebagai sumber kebenaran untuk struktur database yang sebenarnya.

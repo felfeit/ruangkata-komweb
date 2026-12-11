@@ -1,9 +1,6 @@
 const prisma = require("../config/prisma");
 
-const {
-  uploadImage,
-  deleteImage,
-} = require("./storage.service");
+const { uploadImage, deleteImage } = require("./storage.service");
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -41,7 +38,7 @@ async function createArticle(userId, data) {
     throw createError("Invalid request body");
   }
 
-  const { title, contentMarkdown, categoryId, status } = data;
+  const { title, subtitle, contentMarkdown, topicId, status } = data;
 
   if (typeof title !== "string" || typeof contentMarkdown !== "string") {
     throw createError("Title and content are required");
@@ -58,24 +55,38 @@ async function createArticle(userId, data) {
     throw createError("Title must not exceed 255 characters");
   }
 
+  let normalizedSubtitle = null;
+
+  if (subtitle !== undefined && subtitle !== null) {
+    if (typeof subtitle !== "string") {
+      throw createError("Subtitle must be a string");
+    }
+
+    normalizedSubtitle = subtitle.trim() || null;
+
+    if (normalizedSubtitle && normalizedSubtitle.length > 200) {
+      throw createError("Subtitle must not exceed 200 characters");
+    }
+  }
+
   const articleStatus = status || "DRAFT";
 
   if (!["DRAFT", "PUBLISHED"].includes(articleStatus)) {
     throw createError("Invalid article status");
   }
 
-  if (categoryId !== undefined && categoryId !== null) {
-    if (typeof categoryId !== "string") {
-      throw createError("Invalid category ID");
+  if (topicId !== undefined && topicId !== null) {
+    if (typeof topicId !== "string") {
+      throw createError("Invalid topic ID");
     }
 
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
+    const topic = await prisma.topic.findUnique({
+      where: { id: topicId },
       select: { id: true },
     });
 
-    if (!category) {
-      throw createError("Category not found", 404);
+    if (!topic) {
+      throw createError("Topic not found", 404);
     }
   }
 
@@ -85,8 +96,9 @@ async function createArticle(userId, data) {
     const article = await prisma.article.create({
       data: {
         userId,
-        categoryId: categoryId || null,
+        topicId: topicId || null,
         title: normalizedTitle,
+        subtitle: normalizedSubtitle,
         slug,
         contentMarkdown: normalizedContent,
         status: articleStatus,
@@ -100,7 +112,7 @@ async function createArticle(userId, data) {
             username: true,
           },
         },
-        category: {
+        topic: {
           select: {
             id: true,
             name: true,
@@ -176,7 +188,7 @@ async function getPublishedArticles(query = {}) {
             username: true,
           },
         },
-        category: {
+        topic: {
           select: {
             id: true,
             name: true,
@@ -231,7 +243,7 @@ async function getPublishedArticle(identifier) {
           username: true,
         },
       },
-      category: {
+      topic: {
         select: {
           id: true,
           name: true,
@@ -267,7 +279,7 @@ async function getMyArticles(userId, query = {}) {
     prisma.article.findMany({
       where,
       include: {
-        category: {
+        topic: {
           select: {
             id: true,
             name: true,
@@ -300,7 +312,7 @@ async function updateArticle(articleId, userId, data) {
     throw createError("Invalid request body");
   }
 
-  const { title, contentMarkdown, categoryId, status } = data;
+  const { title, subtitle, contentMarkdown, topicId, status } = data;
 
   const existingArticle = await prisma.article.findFirst({
     where: {
@@ -340,24 +352,42 @@ async function updateArticle(articleId, userId, data) {
     updateData.contentMarkdown = contentMarkdown.trim();
   }
 
-  if (categoryId !== undefined) {
-    if (categoryId === null) {
-      updateData.categoryId = null;
+  if (subtitle !== undefined) {
+    if (subtitle === null) {
+      updateData.subtitle = null;
     } else {
-      if (typeof categoryId !== "string") {
-        throw createError("Invalid category ID");
+      if (typeof subtitle !== "string") {
+        throw createError("Subtitle must be a string");
       }
 
-      const category = await prisma.category.findUnique({
-        where: { id: categoryId },
+      const normalizedSubtitle = subtitle.trim();
+
+      if (normalizedSubtitle.length > 200) {
+        throw createError("Subtitle must not exceed 200 characters");
+      }
+
+      updateData.subtitle = normalizedSubtitle || null;
+    }
+  }
+
+  if (topicId !== undefined) {
+    if (topicId === null) {
+      updateData.topicId = null;
+    } else {
+      if (typeof topicId !== "string") {
+        throw createError("Invalid topic ID");
+      }
+
+      const topic = await prisma.topic.findUnique({
+        where: { id: topicId },
         select: { id: true },
       });
 
-      if (!category) {
-        throw createError("Category not found", 404);
+      if (!topic) {
+        throw createError("Topic not found", 404);
       }
 
-      updateData.categoryId = categoryId;
+      updateData.topicId = topicId;
     }
   }
 
@@ -394,7 +424,7 @@ async function updateArticle(articleId, userId, data) {
             username: true,
           },
         },
-        category: {
+        topic: {
           select: {
             id: true,
             name: true,
@@ -429,7 +459,6 @@ async function deleteArticle(articleId, userId) {
   };
 }
 
-
 async function updateCoverImage(articleId, userId, file) {
   if (!file) {
     throw createError("Cover image is required");
@@ -451,11 +480,7 @@ async function updateCoverImage(articleId, userId, file) {
   }
 
   // Upload cover image baru.
-  const uploadedImage = await uploadImage(
-    file,
-    "article",
-    articleId,
-  );
+  const uploadedImage = await uploadImage(file, "article", articleId);
 
   let updatedArticle;
 
@@ -478,11 +503,7 @@ async function updateCoverImage(articleId, userId, file) {
   } catch (error) {
     // Bersihkan gambar baru jika update database gagal.
     try {
-      await deleteImage(
-        uploadedImage.path,
-        "article",
-        articleId,
-      );
+      await deleteImage(uploadedImage.path, "article", articleId);
     } catch (cleanupError) {
       console.error("Failed to clean up uploaded cover image:", cleanupError);
     }
@@ -493,11 +514,7 @@ async function updateCoverImage(articleId, userId, file) {
   // Hapus cover image lama setelah database berhasil diperbarui.
   if (article.coverImagePath) {
     try {
-      await deleteImage(
-        article.coverImagePath,
-        "article",
-        articleId,
-      );
+      await deleteImage(article.coverImagePath, "article", articleId);
     } catch (error) {
       console.error("Failed to delete old cover image:", error);
     }
@@ -540,11 +557,7 @@ async function deleteCoverImage(articleId, userId) {
   });
 
   try {
-    await deleteImage(
-      article.coverImagePath,
-      "article",
-      articleId,
-    );
+    await deleteImage(article.coverImagePath, "article", articleId);
   } catch (error) {
     console.error("Failed to delete cover image from storage:", error);
   }

@@ -34,7 +34,7 @@ model User {
 
   @@map("users")
 }
-model Category {
+model Topic {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
   slug      String   @unique
@@ -43,7 +43,7 @@ model Category {
 
   articles Article[]
 
-  @@map("categories")
+  @@map("topics")
 }
 
 enum ArticleStatus {
@@ -51,12 +51,14 @@ enum ArticleStatus {
   PUBLISHED
 }
 
+
 model Article {
   id              String        @id @default(uuid()) @db.Uuid
   userId          String        @map("user_id") @db.Uuid
-  categoryId      String?       @map("category_id") @db.Uuid
+  topicId         String?       @map("topic_id") @db.Uuid
 
   title           String        @db.VarChar(255)
+  subtitle        String?       @db.VarChar(200)
   slug            String        @unique
   contentMarkdown String        @map("content_markdown") @db.Text
   coverImagePath  String?       @map("cover_image_path")
@@ -67,18 +69,19 @@ model Article {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  author   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  author    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
   comments  Comment[]
   likes     Like[]
   bookmarks Bookmark[]
 
   @@index([userId])
-  @@index([categoryId])
+  @@index([topicId])
   @@index([status, publishedAt])
   @@map("articles")
 }
+
 
 model Comment {
   id        String   @id @default(uuid()) @db.Uuid
