@@ -182,6 +182,9 @@ Article service menangani operasi:
 
 - Create Article.
 - Get Published Articles.
+- Get Featured Article.
+- Get Popular Articles.
+- Get Trending Articles.
 - Get Published Article Detail.
 - Get My Articles.
 - Update Article.
@@ -215,6 +218,12 @@ Article service menangani operasi:
 - Maksimal limit adalah 50.
 - Pencarian artikel saat ini menggunakan judul dan tidak membedakan huruf besar dan kecil.
 - Parameter pencarian maksimal 100 karakter.
+- Daftar artikel publik mendukung sorting `latest` dan `popular`.
+- Sorting `latest` menggunakan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- Sorting `popular` menggunakan total likes, comments, dan bookmarks sepanjang waktu.
+- Featured article dipilih berdasarkan artikel published terbaru.
+- Trending articles dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
+- Jika skor popularitas atau trending sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
 
 #### Update Article
 
@@ -698,16 +707,17 @@ Jangan pernah membagikan atau meng-commit isi `.env`. Supabase Secret Key hanya 
 ## 18. Current Implementation Status
 
 | Module              | Implementation Status | Testing Status                                                                    |
-| ------------------- | --------------------- | --------------------------------------------------------------------------------- | --- |
+| ------------------- | --------------------- | --------------------------------------------------------------------------------- |
 | Prisma Setup        | Implemented           | Migration berhasil diterapkan                                                     |
 | Authentication      | Implemented           | Register, Login, Refresh, dan Logout berhasil diuji                               |
 | Article CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
+| Homepage Articles   | Implemented           | Featured, Latest, Popular, Trending, dan Invalid Sort Parameter berhasil diuji    |
 | Comment CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
 | Like                | Implemented           | Create, Duplicate Prevention, Delete, Count, dan Status berhasil diuji            |
 | Bookmark            | Implemented           | Create, Duplicate Prevention, Delete, List, Pagination, dan Status berhasil diuji |
 | Profile Image       | Implemented           | Upload, Replace, Delete, dan Validation berhasil diuji                            |
 | Article Cover Image | Implemented           | Upload, Replace, Delete, Ownership, dan Validation berhasil diuji                 |
-| Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |     |
+| Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |
 | Unified Search      | Implemented           | Article Search, Topic Search, User Search, dan Validation berhasil diuji          |
 
 Status implementasi berarti kode fitur sudah dibuat. Status pengujian menunjukkan skenario yang telah dijalankan dan dinyatakan berhasil.

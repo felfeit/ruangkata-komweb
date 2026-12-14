@@ -154,6 +154,16 @@ function parsePagination(query = {}) {
 async function getPublishedArticles(query = {}) {
   const { page, limit, skip } = parsePagination(query);
 
+  const sort = query.sort ?? "latest";
+
+  if (!["latest", "popular"].includes(sort)) {
+    throw createError("Invalid sort parameter");
+  }
+
+  if (sort === "popular") {
+    return getRankedPublishedArticles(query, "all");
+  }
+
   const where = {
     status: "PUBLISHED",
   };
@@ -567,6 +577,155 @@ async function deleteCoverImage(articleId, userId) {
   };
 }
 
+async function getFeaturedArticle() {
+  return prisma.article.findFirst({
+    where: {
+      status: "PUBLISHED",
+    },
+    include: {
+      author: {
+        select: {
+          id: true,
+          name: true,
+          username: true,
+        },
+      },
+      topic: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+  });
+}
+
+async function getRankedPublishedArticles(query = {}, period = "all") {
+  const { page, limit, skip } = parsePagination(query);
+
+  const where = {
+    status: "PUBLISHED",
+  };
+
+  let search = null;
+
+  if (query.search !== undefined) {
+    if (typeof query.search !== "string") {
+      throw createError("Invalid search parameter");
+    }
+
+    search = query.search.trim();
+
+    if (search.length > 100) {
+      throw createError("Search must not exceed 100 characters");
+    }
+
+    if (!search) search = null;
+  }
+
+  if (search) {
+    where.title = {
+      contains: search,
+      mode: "insensitive",
+    };
+  }
+
+  const since =
+    period === "trending"
+      ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      : null;
+
+  const rankedArticles = await prisma.$queryRaw`
+    SELECT
+      a.id,
+      (
+        COALESCE(l.total, 0) +
+        COALESCE(c.total, 0) +
+        COALESCE(b.total, 0)
+      ) AS score
+    FROM articles a
+    LEFT JOIN (
+      SELECT article_id, COUNT(*) AS total
+      FROM likes
+      WHERE (${since}::timestamptz IS NULL OR created_at >= ${since})
+      GROUP BY article_id
+    ) l ON l.article_id = a.id
+    LEFT JOIN (
+      SELECT article_id, COUNT(*) AS total
+      FROM comments
+      WHERE (${since}::timestamptz IS NULL OR created_at >= ${since})
+      GROUP BY article_id
+    ) c ON c.article_id = a.id
+    LEFT JOIN (
+      SELECT article_id, COUNT(*) AS total
+      FROM bookmarks
+      WHERE (${since}::timestamptz IS NULL OR created_at >= ${since})
+      GROUP BY article_id
+    ) b ON b.article_id = a.id
+    WHERE
+      a.status = 'PUBLISHED'
+      AND (${search}::text IS NULL OR a.title ILIKE '%' || ${search} || '%')
+    ORDER BY
+      score DESC,
+      a.published_at DESC,
+      a.created_at DESC
+    LIMIT ${limit}
+    OFFSET ${skip}
+  `;
+
+  const total = await prisma.article.count({ where });
+
+  const articleIds = rankedArticles.map((article) => article.id);
+
+  const articles = articleIds.length
+    ? await prisma.article.findMany({
+        where: {
+          id: {
+            in: articleIds,
+          },
+        },
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              username: true,
+            },
+          },
+          topic: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+        },
+      })
+    : [];
+
+  // findMany tidak menjamin urutan ID sesuai hasil query ranking.
+  const articleMap = new Map(articles.map((article) => [article.id, article]));
+  const orderedArticles = articleIds
+    .map((id) => articleMap.get(id))
+    .filter(Boolean);
+
+  return {
+    articles: orderedArticles,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
+async function getTrendingArticles(query = {}) {
+  return getRankedPublishedArticles(query, "trending");
+}
+
 module.exports = {
   createArticle,
   getPublishedArticles,
@@ -576,4 +735,6 @@ module.exports = {
   deleteArticle,
   updateCoverImage,
   deleteCoverImage,
+  getFeaturedArticle,
+  getTrendingArticles,
 };
