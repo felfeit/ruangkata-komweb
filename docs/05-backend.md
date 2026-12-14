@@ -239,6 +239,9 @@ Article service menangani operasi:
 #### Delete Article
 
 - Hanya pemilik artikel yang dapat menghapus artikel.
+- Cover image artikel dihapus terlebih dahulu dari Supabase Storage jika tersedia.
+- Jika penghapusan cover image dari Storage gagal, proses penghapusan artikel dihentikan dan artikel tetap tersimpan di database.
+- Setelah cover image berhasil dihapus, artikel dihapus dari database.
 - Penghapusan artikel juga menghapus komentar, like, dan bookmark terkait melalui cascade database.
 
 ## 8. Topic Management
@@ -580,11 +583,15 @@ Path tersebut berada di dalam bucket masing-masing.
 
 ### Storage Deletion Handling
 
-Penghapusan gambar dari Storage dilakukan setelah database diperbarui.
+Urutan penghapusan file dari Storage bergantung pada jenis operasinya.
 
-Jika penghapusan file lama gagal, backend mencatat error pada server log. Operasi database tetap dipertahankan agar referensi gambar aktif tidak menunjuk ke file lama yang sudah digantikan atau dihapus.
+- Pada penggantian gambar, database diperbarui terlebih dahulu sebelum gambar lama dihapus dari Storage.
+- Pada penghapusan cover image secara terpisah, database diperbarui sebelum file dihapus dari Storage.
+- Pada penghapusan artikel, cover image dihapus terlebih dahulu dari Storage sebelum artikel dihapus dari database.
 
-Penghapusan file yang gagal dapat meninggalkan orphaned file di Storage dan perlu ditangani melalui proses cleanup jika diperlukan.
+Jika penghapusan gambar lama setelah database diperbarui gagal, backend mencatat error pada server log. Kondisi ini dapat meninggalkan orphaned file di Storage.
+
+Jika penghapusan cover image gagal saat proses penghapusan artikel, backend menghentikan proses dan mengembalikan HTTP 500. Artikel tetap tersimpan di database.
 
 ## 14. Database Access and RLS
 

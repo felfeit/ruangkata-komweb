@@ -453,6 +453,38 @@ async function updateArticle(articleId, userId, data) {
 }
 
 async function deleteArticle(articleId, userId) {
+  const article = await prisma.article.findFirst({
+    where: {
+      id: articleId,
+      userId,
+    },
+    select: {
+      id: true,
+      coverImagePath: true,
+    },
+  });
+
+  if (!article) {
+    throw createError("Article not found", 404);
+  }
+
+  // Hapus cover image terlebih dahulu.
+  if (article.coverImagePath) {
+    try {
+      await deleteImage(article.coverImagePath, "article", articleId);
+    } catch (error) {
+      console.error(
+        "Failed to delete article cover image from storage:",
+        error,
+      );
+
+      throw createError(
+        "Failed to delete article cover image. Article was not deleted.",
+        500,
+      );
+    }
+  }
+
   const result = await prisma.article.deleteMany({
     where: {
       id: articleId,

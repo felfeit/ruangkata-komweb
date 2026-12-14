@@ -1,4 +1,3 @@
-
 const { randomUUID } = require("crypto");
 
 const {
@@ -24,8 +23,7 @@ async function uploadImage(file, type, ownerId) {
 
   const processedImage = await processImage(file.buffer, type);
 
-  const bucket =
-    type === "profile" ? profileImageBucket : articleImageBucket;
+  const bucket = type === "profile" ? profileImageBucket : articleImageBucket;
 
   const folder =
     type === "profile" ? `users/${ownerId}` : `articles/${ownerId}`;
@@ -55,8 +53,38 @@ async function uploadImage(file, type, ownerId) {
   };
 }
 
+const UUID_WEBP_FILENAME_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
+
+function isValidImagePath(filePath, type, ownerId) {
+  if (
+    typeof filePath !== "string" ||
+    typeof ownerId !== "string" ||
+    !ownerId ||
+    filePath.includes("..") ||
+    filePath.includes("\\")
+  ) {
+    return false;
+  }
+
+  const expectedPrefix = type === "profile" ? "users" : "articles";
+  const segments = filePath.split("/");
+
+  if (segments.length !== 3) {
+    return false;
+  }
+
+  const [folder, pathOwnerId, filename] = segments;
+
+  return (
+    folder === expectedPrefix &&
+    pathOwnerId === ownerId &&
+    UUID_WEBP_FILENAME_REGEX.test(filename)
+  );
+}
+
 async function deleteImage(filePath, type, ownerId) {
-  if (!filePath) {
+  if (typeof filePath !== "string" || !filePath) {
     throw new Error("Image path is required");
   }
 
@@ -68,19 +96,20 @@ async function deleteImage(filePath, type, ownerId) {
     throw new Error("Image owner ID is required");
   }
 
-  const bucket =
-    type === "profile" ? profileImageBucket : articleImageBucket;
+  const bucket = type === "profile" ? profileImageBucket : articleImageBucket;
 
-  const allowedPrefix =
-    type === "profile" ? `users/${ownerId}/` : `articles/${ownerId}/`;
+  if (!isValidImagePath(filePath, type, ownerId)) {
+    console.error("Image path validation failed:", {
+      filePath,
+      expectedPrefix: type === "profile" ? `users/${ownerId}/` : `articles/${ownerId}/`,
+      type,
+      ownerId,
+    });
 
-  if (!filePath.startsWith(allowedPrefix)) {
     throw new Error("You are not allowed to delete this image");
   }
 
-  const { error } = await supabase.storage
-    .from(bucket)
-    .remove([filePath]);
+  const { error } = await supabase.storage.from(bucket).remove([filePath]);
 
   if (error) {
     throw new Error(`Image deletion failed: ${error.message}`);

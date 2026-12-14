@@ -553,6 +553,9 @@ Response:
 
 Penghapusan artikel juga menghapus komentar, like, dan bookmark terkait melalui cascade database.
 
+- Jika artikel memiliki cover image, file dihapus dari Supabase Storage sebelum artikel dihapus dari database.
+- Jika penghapusan file dari Storage gagal, endpoint mengembalikan `500 Internal Server Error` dan artikel tetap tersimpan di database.
+
 ### POST `/articles/:articleId/cover-image`
 
 Mengunggah atau mengganti cover image artikel milik user.
