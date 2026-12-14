@@ -194,6 +194,7 @@ Query parameters:
 | `page`    |       1 | Nomor halaman                           |
 | `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
 | `search`  |       - | Pencarian berdasarkan judul artikel     |
+| `sort`    |  latest | Urutan artikel: latest atau popular     |
 
 Success: `200 OK`.
 
@@ -239,7 +240,117 @@ Business rules:
 - Pencarian dilakukan berdasarkan judul artikel.
 - Pencarian tidak membedakan huruf besar dan kecil.
 - Parameter `search` maksimal 100 karakter.
-- Artikel diurutkan berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- Parameter `sort` hanya menerima `latest` atau `popular`.
+- `latest` mengurutkan artikel berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- `popular` mengurutkan artikel berdasarkan total likes, comments, dan bookmarks sepanjang waktu.
+- Jika skor popularitas sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- Response menyertakan informasi author dan topic.
+
+### GET `/articles/featured`
+
+Mendapatkan satu artikel published terbaru untuk ditampilkan sebagai featured article pada homepage.
+
+Access: Public.
+
+Success: `200 OK`.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "userId": "uuid",
+    "topicId": null,
+    "title": "Example Article",
+    "subtitle": "An introduction to the topic",
+    "slug": "example-article",
+    "contentMarkdown": "# Hello World",
+    "coverImagePath": null,
+    "status": "PUBLISHED",
+    "publishedAt": "2026-11-08T10:00:00.000Z",
+    "createdAt": "2026-11-08T09:00:00.000Z",
+    "updatedAt": "2026-11-08T10:00:00.000Z",
+    "author": {
+      "id": "uuid",
+      "name": "Example User",
+      "username": "example"
+    },
+    "topic": null
+  }
+}
+```
+
+Business rules:
+
+- Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+- Featured article dipilih berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
+- Hanya satu artikel yang dikembalikan.
+- Jika belum ada artikel published, `data` bernilai `null`.
+- Response menyertakan informasi author dan topic.
+
+### GET `/articles/trending`
+
+Mendapatkan daftar artikel dengan interaksi terbanyak dalam tujuh hari terakhir.
+
+Access: Public.
+
+Query parameters:
+
+| Parameter | Default | Keterangan                              |
+| --------- | ------: | --------------------------------------- |
+| `page`    |       1 | Nomor halaman                           |
+| `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
+| `search`  |       - | Pencarian berdasarkan judul artikel     |
+
+Success: `200 OK`.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "userId": "uuid",
+      "topicId": null,
+      "title": "Example Article",
+      "subtitle": "An introduction to the topic",
+      "slug": "example-article",
+      "contentMarkdown": "# Hello World",
+      "coverImagePath": null,
+      "status": "PUBLISHED",
+      "publishedAt": "2026-11-08T10:00:00.000Z",
+      "createdAt": "2026-11-08T09:00:00.000Z",
+      "updatedAt": "2026-11-08T10:00:00.000Z",
+      "author": {
+        "id": "uuid",
+        "name": "Example User",
+        "username": "example"
+      },
+      "topic": null
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+Business rules:
+
+- Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+- Trending dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
+- Interaksi dihitung berdasarkan `createdAt` masing-masing.
+- Artikel diurutkan berdasarkan total interaksi terbanyak.
+- Jika skor interaksi sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- Pencarian dilakukan berdasarkan judul artikel dan tidak membedakan huruf besar dan kecil.
+- Parameter `search` maksimal 100 karakter.
 - Response menyertakan informasi author dan topic.
 
 ### GET `/articles/:articleId`
@@ -1334,39 +1445,42 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 
 ## 11. Current API Implementation Status
 
-| Module   | Endpoint                     | Status      |
-| -------- | ---------------------------- | ----------- |
-| Auth     | Register                     | Implemented |
-| Auth     | Login                        | Implemented |
-| Auth     | Refresh                      | Implemented |
-| Auth     | Logout                       | Implemented |
-| Article  | Get Published Articles       | Implemented |
-| Article  | Get Published Article Detail | Implemented |
-| Article  | Get My Articles              | Implemented |
-| Article  | Create Article               | Implemented |
-| Article  | Update Article               | Implemented |
-| Article  | Delete Article               | Implemented |
-| Article  | Upload Article Cover Image   | Implemented |
-| Article  | Delete Article Cover Image   | Implemented |
-| Search   | Unified Search               | Implemented |
-| Comment  | Create Comment               | Implemented |
-| Comment  | Get Comments                 | Implemented |
-| Comment  | Update Comment               | Implemented |
-| Comment  | Delete Comment               | Implemented |
-| Like     | Create Like                  | Implemented |
-| Like     | Delete Like                  | Implemented |
-| Like     | Get Like Count               | Implemented |
-| Like     | Get Like Status              | Implemented |
-| Bookmark | Create Bookmark              | Implemented |
-| Bookmark | Delete Bookmark              | Implemented |
-| Bookmark | Get My Bookmarks             | Implemented |
-| Bookmark | Get Bookmark Status          | Implemented |
-| User     | Upload Profile Image         | Implemented |
-| User     | Delete Profile Image         | Implemented |
+| Module   | Endpoint                        | Status      |
+| -------- | ------------------------------- | ----------- |
+| Auth     | Register                        | Implemented |
+| Auth     | Login                           | Implemented |
+| Auth     | Refresh                         | Implemented |
+| Auth     | Logout                          | Implemented |
+| Article  | Get Published Articles (Latest) | Implemented |
+| Article  | Get Popular Articles            | Implemented |
+| Article  | Get Featured Article            | Implemented |
+| Article  | Get Trending Articles           | Implemented |
+| Article  | Get Published Article Detail    | Implemented |
+| Article  | Get My Articles                 | Implemented |
+| Article  | Create Article                  | Implemented |
+| Article  | Update Article                  | Implemented |
+| Article  | Delete Article                  | Implemented |
+| Article  | Upload Article Cover Image      | Implemented |
+| Article  | Delete Article Cover Image      | Implemented |
+| Search   | Unified Search                  | Implemented |
+| Comment  | Create Comment                  | Implemented |
+| Comment  | Get Comments                    | Implemented |
+| Comment  | Update Comment                  | Implemented |
+| Comment  | Delete Comment                  | Implemented |
+| Like     | Create Like                     | Implemented |
+| Like     | Delete Like                     | Implemented |
+| Like     | Get Like Count                  | Implemented |
+| Like     | Get Like Status                 | Implemented |
+| Bookmark | Create Bookmark                 | Implemented |
+| Bookmark | Delete Bookmark                 | Implemented |
+| Bookmark | Get My Bookmarks                | Implemented |
+| Bookmark | Get Bookmark Status             | Implemented |
+| User     | Upload Profile Image            | Implemented |
+| User     | Delete Profile Image            | Implemented |
 
 Status `Implemented` menunjukkan endpoint sudah dibuat dalam kode backend. Status tersebut belum berarti seluruh test case telah dijalankan dan dinyatakan lulus.
 
-## 11. API Testing Notes
+## 12. API Testing Notes
 
 Pengujian API dilakukan menggunakan Postman atau Thunder Client sebelum frontend melakukan integrasi.
 
@@ -1393,5 +1507,6 @@ Pengujian yang telah berhasil diselesaikan:
 - User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
 - Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
 - Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.
+- Homepage Articles: Get Featured Article, Get Latest Articles, Get Popular Articles, Get Trending Articles, Invalid Sort Parameter Validation, dan Pagination.
 
 Hasil pengujian aktual dicatat berdasarkan endpoint dan skenario yang telah dijalankan.

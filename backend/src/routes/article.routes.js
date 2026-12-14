@@ -1,3 +1,4 @@
+
 const upload = require("../middlewares/upload.middleware");
 const express = require("express");
 const router = express.Router();
@@ -9,9 +10,14 @@ const { requireArticleOwner } = require("../middlewares/ownership.middleware");
 // Artikel milik user (harus diletakkan sebelum /:articleId)
 router.get("/my", authenticateToken, articleController.getMyArticles);
 
+// Featured article
+router.get("/featured", articleController.getFeaturedArticle);
+
+// Trending articles
+router.get("/trending", articleController.getTrendingArticles);
+
 // Daftar artikel publik
 router.get("/", articleController.getPublishedArticles);
-
 
 // Membuat artikel
 router.post("/", authenticateToken, articleController.createArticle);
