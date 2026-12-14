@@ -606,12 +606,12 @@ Business rules:
 
 Possible errors:
 
-| Status | Kondisi                                                                                            |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| 400    | File tidak tersedia, format tidak didukung, atau gambar tidak dapat dikompresi hingga batas ukuran |
-| 401    | Access token tidak valid atau tidak tersedia                                                       |
-| 404    | Artikel tidak ditemukan atau bukan milik user                                                      |
-| 500    | Internal server error                                                                              |
+| Status | Kondisi                                                                                                                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| 400    | File tidak tersedia, format tidak didukung, gambar corrupt, atau gambar gagal diproses maupun dikompresi hingga batas ukuran |
+| 401    | Access token tidak valid atau tidak tersedia                                                                                 |
+| 404    | Artikel tidak ditemukan atau bukan milik user                                                                                |
+| 500    | Internal server error                                                                                                        |
 
 ### DELETE `/articles/:articleId/cover-image`
 

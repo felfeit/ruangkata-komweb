@@ -16,9 +16,15 @@ const IMAGE_CONFIG = {
 
 const ALLOWED_FORMATS = ["jpeg", "png", "webp"];
 
+const createImageError = (message) => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+};
+
 const processImage = async (buffer, type) => {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-        throw new Error("Invalid image file");
+        throw createImageError("Invalid image file");
     }
 
     const config = IMAGE_CONFIG[type];
@@ -32,30 +38,38 @@ const processImage = async (buffer, type) => {
     try {
         metadata = await sharp(buffer).metadata();
     } catch {
-        throw new Error("Invalid or corrupted image file");
+        throw createImageError("Invalid or corrupted image file");
     }
 
     if (!ALLOWED_FORMATS.includes(metadata.format)) {
-        throw new Error("Only JPEG, PNG, and WebP images are allowed");
+        throw createImageError(
+            "Only JPEG, PNG, and WebP images are allowed",
+        );
     }
 
     if (!metadata.width || !metadata.height) {
-        throw new Error("Invalid image dimensions");
+        throw createImageError("Invalid image dimensions");
     }
 
     let quality = 80;
 
     while (quality >= 30) {
-        const processedBuffer = await sharp(buffer)
-            .rotate()
-            .resize({
-                width: config.width,
-                height: config.height,
-                fit: "inside",
-                withoutEnlargement: true,
-            })
-            .webp({ quality, effort: 5 })
-            .toBuffer();
+        let processedBuffer;
+
+        try {
+            processedBuffer = await sharp(buffer)
+                .rotate()
+                .resize({
+                    width: config.width,
+                    height: config.height,
+                    fit: "inside",
+                    withoutEnlargement: true,
+                })
+                .webp({ quality, effort: 5 })
+                .toBuffer();
+        } catch {
+            throw createImageError("Invalid or corrupted image file");
+        }
 
         if (processedBuffer.length <= MAX_IMAGE_SIZE) {
             return {
@@ -69,7 +83,7 @@ const processImage = async (buffer, type) => {
         quality -= 10;
     }
 
-    throw new Error("Image cannot be compressed to 1 MB or less");
+    throw createImageError("Image cannot be compressed to 1 MB or less");
 };
 
 module.exports = {

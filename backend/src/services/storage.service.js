@@ -10,7 +10,9 @@ const { processImage } = require("../utils/image.util");
 
 async function uploadImage(file, type, ownerId) {
   if (!file || !file.buffer) {
-    throw new Error("Image file is required");
+    const error = new Error("Image file is required");
+    error.statusCode = 400;
+    throw error;
   }
 
   if (!["profile", "article"].includes(type)) {

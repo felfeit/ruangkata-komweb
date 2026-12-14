@@ -635,7 +635,8 @@ Error upload juga ditangani secara khusus:
 - Multer error dikembalikan sebagai `400 Bad Request`.
 - File yang melebihi batas input 10 MB menghasilkan pesan `Image file must not exceed 10 MB`.
 - Format MIME type yang tidak didukung menghasilkan `400 Bad Request`.
-- Gambar yang tidak valid atau gagal diproses ditolak oleh image processing utility.
+- File gambar corrupt, format aktual tidak didukung, atau gambar gagal diproses menghasilkan `400 Bad Request`.
+- Kegagalan upload ke Supabase Storage dikembalikan sebagai `500 Internal Server Error`.
 
 Error server dengan status 500 atau lebih tidak mengekspos detail exception kepada client.
 
