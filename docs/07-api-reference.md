@@ -1383,15 +1383,16 @@ Business rules:
 - User hanya dapat melihat bookmark miliknya sendiri.
 - Hanya artikel berstatus `PUBLISHED` yang ditampilkan.
 - Daftar bookmark diurutkan berdasarkan `createdAt DESC`.
-- Pagination menggunakan default page 1 dan limit 10.
-- Maksimal limit adalah 50.
+- Jika `page` atau `limit` tidak diberikan, nilainya default ke 1 dan 10.
+- `page` dan `limit` harus berupa positive safe integer; nilai nol, negatif, non-numerik, desimal, atau di luar rentang safe integer ditolak.
+- Maksimal `limit` adalah 50. Tidak ada batas maksimum `page`, tetapi offset `(page - 1) * limit` harus tetap safe integer.
 - Data artikel mencakup informasi author dan topic.
 
 Possible errors:
 
 | Status | Kondisi                                      |
 | ------ | -------------------------------------------- |
-| 400    | Parameter pagination tidak valid             |
+| 400    | Parameter pagination tidak valid atau offset tidak safe integer |
 | 401    | Access token tidak valid atau tidak tersedia |
 | 500    | Internal server error                        |
 
