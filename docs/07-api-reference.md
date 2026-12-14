@@ -1444,6 +1444,8 @@ HTTP status code yang digunakan:
 | 409    | Konflik data, misalnya unique constraint           |
 | 500    | Internal server error                              |
 
+Parameter route bertipe UUID (`:articleId` selain endpoint `GET /articles/:articleId` yang juga menerima slug, serta `:commentId`) yang formatnya tidak valid mengembalikan `400 Bad Request`.
+
 Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, atau informasi internal lainnya pada production.
 
 ## 11. Current API Implementation Status
