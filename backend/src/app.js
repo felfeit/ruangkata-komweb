@@ -1,4 +1,5 @@
 const express = require("express");
+const cors = require("cors");
 const multer = require("multer");
 const cookieParser = require("cookie-parser");
 
@@ -11,6 +12,28 @@ const userRoutes = require("./routes/user.routes");
 const searchRoutes = require("./routes/search.routes");
 
 const app = express();
+
+app.disable("x-powered-by");
+
+// Configure CORS for frontend origin with credentials
+const allowedOrigin = process.env.CLIENT_URL;
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigin && origin === allowedOrigin) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
 
 // Parse JSON request body
 app.use(express.json());

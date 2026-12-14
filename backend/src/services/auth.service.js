@@ -109,7 +109,7 @@ function formatUser(user) {
     username: user.username,
     email: user.email,
     bio: user.bio,
-    avatarPath: user.avatarPath,
+    profileImagePath: user.profileImagePath,
     createdAt: user.createdAt,
   };
 }
