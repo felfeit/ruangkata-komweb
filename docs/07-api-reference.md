@@ -95,7 +95,10 @@ Possible errors:
 | ------ | ----------------------------------- |
 | 400    | Input tidak valid                   |
 | 409    | Email atau username sudah digunakan |
+| 429    | Batas rate limit terlampaui         |
 | 500    | Internal server error               |
+
+Rate limit: 5 request per client IP per 1 jam. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/login`
 
@@ -118,11 +121,14 @@ Response berisi data user dan access token. Refresh token dipasang melalui cooki
 
 Possible errors:
 
-| Status | Kondisi                |
-| ------ | ---------------------- |
-| 400    | Input tidak valid      |
-| 401    | Kredensial tidak valid |
-| 500    | Internal server error  |
+| Status | Kondisi                     |
+| ------ | --------------------------- |
+| 400    | Input tidak valid           |
+| 401    | Kredensial tidak valid      |
+| 429    | Batas rate limit terlampaui |
+| 500    | Internal server error       |
+
+Rate limit: 10 request per client IP per 15 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/refresh`
 
@@ -148,7 +154,10 @@ Possible errors:
 | Status | Kondisi                                                       |
 | ------ | ------------------------------------------------------------- |
 | 401    | Refresh token tidak ada, invalid, expired, atau sudah dicabut |
+| 429    | Batas rate limit terlampaui                                   |
 | 500    | Internal server error                                         |
+
+Rate limit: 60 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/logout`
 
@@ -163,6 +172,10 @@ Success: `200 OK`.
 Backend mencabut refresh token yang terkait dengan cookie jika tersedia dan menghapus cookie pada response.
 
 Endpoint ini dirancang agar tetap aman dipanggil ketika refresh cookie tidak tersedia.
+
+Rate limit: 30 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
+
+Semua endpoint authentication mengembalikan message `Too many requests. Please try again later.` saat rate limit terlampaui. Response menyertakan standard rate-limit headers dan header `Retry-After`; legacy `X-RateLimit-*` headers tidak dikirim. Batas dihitung per proses dengan in-memory store. Express `trust proxy` tidak diaktifkan secara default; deployment di belakang reverse proxy perlu mengatur proxy hop tepercaya secara eksplisit agar IP client diidentifikasi dengan benar.
 
 ## 3. Authentication Header
 
@@ -1442,6 +1455,7 @@ HTTP status code yang digunakan:
 | 403    | Akses ditolak karena aturan bisnis atau permission |
 | 404    | Resource tidak ditemukan atau bukan milik user     |
 | 409    | Konflik data, misalnya unique constraint           |
+| 429    | Request melebihi rate limit                        |
 | 500    | Internal server error                              |
 
 Parameter route bertipe UUID (`:articleId` selain endpoint `GET /articles/:articleId` yang juga menerima slug, serta `:commentId`) yang formatnya tidak valid mengembalikan `400 Bad Request`.

@@ -35,13 +35,14 @@ app.use(
   }),
 );
 
-// Parse JSON request body
-app.use(express.json());
-
 // Parse HTTP cookies
 app.use(cookieParser());
 
 app.use("/api/v1/auth", authRoutes);
+
+// Parse JSON request body for non-auth routes.
+app.use(express.json());
+
 app.use("/api/v1/articles", articleRoutes);
 app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/likes", likeRoutes);

@@ -49,6 +49,7 @@ backend/
 │   │   └── bookmark.controller.js
 │   ├── middlewares/
 │   │   ├── auth.middleware.js
+│   │   ├── authRateLimit.middleware.js
 │   │   ├── ownership.middleware.js
 │   │   └── upload.middleware.js
 │   ├── routes/
@@ -104,6 +105,21 @@ Auth endpoints:
 | POST   | `/api/v1/auth/login`    | Login pengguna                    |
 | POST   | `/api/v1/auth/refresh`  | Memperbarui token                 |
 | POST   | `/api/v1/auth/logout`   | Logout dan mencabut refresh token |
+
+### Authentication Rate Limiting
+
+Setiap endpoint authentication memiliki rate limiter terpisah berdasarkan IP client. Semua request dihitung, termasuk request yang gagal. Batas yang berlaku:
+
+| Endpoint                     | Batas                  |
+| ---------------------------- | ---------------------- |
+| `POST /api/v1/auth/login`    | 10 request per 15 menit |
+| `POST /api/v1/auth/register` | 5 request per 1 jam |
+| `POST /api/v1/auth/refresh`  | 60 request per 1 menit  |
+| `POST /api/v1/auth/logout`   | 30 request per 1 menit  |
+
+Request yang melewati batas mengembalikan `429 Too Many Requests` dengan format error API standar. Standard rate-limit headers disertakan, termasuk `Retry-After` saat batas terlampaui; legacy `X-RateLimit-*` headers tidak digunakan.
+
+Rate limiter menggunakan in-memory store per proses. Pada deployment multi-instance, setiap instance memiliki hitungan terpisah dan shared store diperlukan untuk batas lintas instance. Express `trust proxy` tidak diaktifkan secara default, sehingga alamat IP berasal dari koneksi langsung. Jika aplikasi berada di belakang reverse proxy, konfigurasi hanya proxy hop yang benar-benar dipercaya sebelum deployment; tanpa konfigurasi tersebut, request dapat terlihat berasal dari alamat proxy yang sama.
 
 ### Token Configuration
 
