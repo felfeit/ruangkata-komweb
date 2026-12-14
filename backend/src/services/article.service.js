@@ -133,22 +133,46 @@ async function createArticle(userId, data) {
 }
 
 function parsePagination(query = {}) {
-  const page = Number(query.page ?? 1);
-  const limit = Number(query.limit ?? 10);
+  const page = parsePaginationInteger(query.page, 1);
+  const limit = parsePaginationInteger(query.limit, 10);
 
-  if (!Number.isInteger(page) || page < 1) {
+  if (!Number.isSafeInteger(page) || page < 1) {
     throw createError("Page must be a positive integer");
   }
 
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
     throw createError("Limit must be between 1 and 50");
+  }
+
+  const skip = (page - 1) * limit;
+
+  if (!Number.isSafeInteger(skip)) {
+    throw createError("Invalid pagination parameters");
   }
 
   return {
     page,
     limit,
-    skip: (page - 1) * limit,
+    skip,
   };
+}
+
+function parsePaginationInteger(value, defaultValue) {
+  const input = value ?? defaultValue;
+
+  if (typeof input === "string") {
+    if (/^[0-9]+$/.exec(input)?.[0] !== input) {
+      return Number.NaN;
+    }
+  } else if (typeof input !== "number") {
+    return Number.NaN;
+  }
+
+  return Number(input);
+}
+
+function escapeLikePattern(value) {
+  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 async function getPublishedArticles(query = {}) {
@@ -181,7 +205,7 @@ async function getPublishedArticles(query = {}) {
 
     if (search) {
       where.title = {
-        contains: search,
+        contains: escapeLikePattern(search),
         mode: "insensitive",
       };
     }
@@ -657,9 +681,11 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     if (!search) search = null;
   }
 
-  if (search) {
+  const searchPattern = search === null ? null : escapeLikePattern(search);
+
+  if (searchPattern) {
     where.title = {
-      contains: search,
+      contains: searchPattern,
       mode: "insensitive",
     };
   }
@@ -698,11 +724,15 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     ) b ON b.article_id = a.id
     WHERE
       a.status = 'PUBLISHED'
-      AND (${search}::text IS NULL OR a.title ILIKE '%' || ${search} || '%')
+      AND (
+        ${searchPattern}::text IS NULL OR
+        a.title ILIKE '%' || ${searchPattern} || '%' ESCAPE E'\\\\'
+      )
     ORDER BY
       score DESC,
       a.published_at DESC,
-      a.created_at DESC
+      a.created_at DESC,
+      a.id ASC
     LIMIT ${limit}
     OFFSET ${skip}
   `;

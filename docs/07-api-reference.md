@@ -252,11 +252,13 @@ Business rules:
 - Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
 - Pencarian dilakukan berdasarkan judul artikel.
 - Pencarian tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
 - Parameter `search` maksimal 100 karakter.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Parameter `sort` hanya menerima `latest` atau `popular`.
 - `latest` mengurutkan artikel berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - `popular` mengurutkan artikel berdasarkan total likes, comments, dan bookmarks sepanjang waktu.
-- Jika skor popularitas sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- `popular` mengurutkan berdasarkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Response menyertakan informasi author dan topic.
 
 ### GET `/articles/featured`
@@ -360,10 +362,11 @@ Business rules:
 - Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
 - Trending dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
 - Interaksi dihitung berdasarkan `createdAt` masing-masing.
-- Artikel diurutkan berdasarkan total interaksi terbanyak.
-- Jika skor interaksi sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- Artikel diurutkan berdasarkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Pencarian dilakukan berdasarkan judul artikel dan tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
 - Parameter `search` maksimal 100 karakter.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Response menyertakan informasi author dan topic.
 
 ### GET `/articles/:articleId`
@@ -466,6 +469,7 @@ Business rules:
 - Artikel draft dan published dapat ditampilkan.
 - Parameter `status` hanya menerima `DRAFT` atau `PUBLISHED`.
 - Jika parameter `status` tidak diberikan, semua status artikel milik user dapat ditampilkan.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Response menyertakan informasi topic, tetapi tidak menyertakan relasi author.
 - Artikel diurutkan berdasarkan `updatedAt` terbaru.
 

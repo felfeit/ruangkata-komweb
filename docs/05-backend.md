@@ -231,15 +231,16 @@ Article service menangani operasi:
 - Pengguna dapat melihat artikel miliknya melalui endpoint `/articles/my`.
 - Endpoint `/articles/my` dapat menampilkan artikel draft dan published.
 - Daftar artikel menggunakan pagination dengan default page 1 dan limit 10.
-- Maksimal limit adalah 50.
+- Page dan limit harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer.
 - Pencarian artikel saat ini menggunakan judul dan tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada pencarian diperlakukan sebagai karakter literal.
 - Parameter pencarian maksimal 100 karakter.
 - Daftar artikel publik mendukung sorting `latest` dan `popular`.
 - Sorting `latest` menggunakan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - Sorting `popular` menggunakan total likes, comments, dan bookmarks sepanjang waktu.
+- Ranking `popular` dan `trending` mengurutkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Featured article dipilih berdasarkan artikel published terbaru.
 - Trending articles dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
-- Jika skor popularitas atau trending sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
 
 #### Update Article
 
