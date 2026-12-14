@@ -668,7 +668,39 @@ Possible errors:
 | 404    | Artikel tidak ditemukan, bukan milik user, atau cover image tidak tersedia |
 | 500    | Internal server error                                                      |
 
-## 5. Unified Search Endpoint
+## 5. Topic Endpoint
+
+### GET `/topics`
+
+Mengembalikan seluruh topic dan jumlah artikel yang telah dipublikasikan untuk setiap topic. Endpoint ini bersifat publik dan tidak memerlukan authentication.
+
+Urutan hasil berdasarkan `name` ascending, kemudian `id` ascending. Topic tanpa artikel tetap disertakan dengan `publishedArticleCount` bernilai `0`. Jumlah hanya mencakup artikel dengan status `PUBLISHED`. Endpoint ini tidak menggunakan pagination.
+
+Response sukses (`200 OK`):
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "topic-uuid",
+      "name": "Technology",
+      "slug": "technology",
+      "publishedArticleCount": 3
+    },
+    {
+      "id": "another-topic-uuid",
+      "name": "Writing",
+      "slug": "writing",
+      "publishedArticleCount": 0
+    }
+  ]
+}
+```
+
+Jika belum ada topic, endpoint mengembalikan `200 OK` dengan `data` berupa array kosong. Kegagalan internal mengikuti format error standar dengan status `500`.
+
+## 6. Unified Search Endpoint
 
 ### GET `/search`
 
@@ -773,7 +805,7 @@ Query melebihi 100 karakter:
 - Data sensitif pengguna seperti email dan password hash tidak disertakan.
 - Endpoint belum menggunakan pagination; setiap kategori dibatasi maksimal 10 hasil.
 
-## 6. User Profile Image Endpoints
+## 7. User Profile Image Endpoints
 
 ### POST `/users/me/profile-image`
 
@@ -868,7 +900,7 @@ Possible errors:
 | 404    | User atau foto profil tidak ditemukan        |
 | 500    | Internal server error                        |
 
-## 7. Comment Endpoints
+## 8. Comment Endpoints
 
 ### POST `/comments/articles/:articleId`
 
@@ -1089,7 +1121,7 @@ Possible errors:
 | 404    | Komentar tidak ditemukan atau bukan milik user |
 | 500    | Internal server error                          |
 
-## 8. Like Endpoints
+## 9. Like Endpoints
 
 ### POST `/likes/articles/:articleId`
 
@@ -1248,7 +1280,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 9. Bookmark Endpoints
+## 10. Bookmark Endpoints
 
 ### POST `/bookmarks/articles/:articleId`
 
@@ -1438,7 +1470,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 10. Error Response Convention
+## 11. Error Response Convention
 
 Format error umum:
 
@@ -1467,7 +1499,7 @@ Parameter route bertipe UUID (`:articleId` selain endpoint `GET /articles/:artic
 
 Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, atau informasi internal lainnya pada production.
 
-## 11. Current API Implementation Status
+## 12. Current API Implementation Status
 
 | Module   | Endpoint                        | Status      |
 | -------- | ------------------------------- | ----------- |
@@ -1486,6 +1518,7 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Article  | Delete Article                  | Implemented |
 | Article  | Upload Article Cover Image      | Implemented |
 | Article  | Delete Article Cover Image      | Implemented |
+| Topic    | List Topics                     | Implemented |
 | Search   | Unified Search                  | Implemented |
 | Comment  | Create Comment                  | Implemented |
 | Comment  | Get Comments                    | Implemented |
@@ -1504,7 +1537,7 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 
 Status `Implemented` menunjukkan endpoint sudah dibuat dalam kode backend. Status tersebut belum berarti seluruh test case telah dijalankan dan dinyatakan lulus.
 
-## 12. API Testing Notes
+## 13. API Testing Notes
 
 Pengujian API dilakukan menggunakan Postman atau Thunder Client sebelum frontend melakukan integrasi.
 
@@ -1531,6 +1564,7 @@ Pengujian yang telah berhasil diselesaikan:
 - User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
 - Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
 - Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.
+- Topics: Public Access, Published Article Count, Topic Without Articles, Stable Ordering, Empty Result, dan Prisma Error Handling.
 - Homepage Articles: Get Featured Article, Get Latest Articles, Get Popular Articles, Get Trending Articles, Invalid Sort Parameter Validation, dan Pagination.
 
 Hasil pengujian aktual dicatat berdasarkan endpoint dan skenario yang telah dijalankan.

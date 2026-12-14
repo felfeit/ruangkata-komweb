@@ -286,6 +286,12 @@ Saat ini article service menggunakan relasi `topic` untuk menyertakan informasi 
 
 Pengelolaan relasi topic pada artikel dilakukan melalui field `topicId`.
 
+### Topics API
+
+Endpoint publik `GET /api/v1/topics` mengembalikan seluruh topic beserta jumlah artikel berstatus `PUBLISHED` pada field `publishedArticleCount`.
+
+Topic tanpa artikel tetap dikembalikan dengan jumlah `0`. Hasil diurutkan berdasarkan `name` ascending, lalu `id` ascending. Endpoint tidak menggunakan pagination.
+
 ## 9. Unified Search Module
 
 Unified Search memungkinkan pengguna mencari artikel, topic, dan user melalui satu endpoint dengan satu parameter pencarian.
