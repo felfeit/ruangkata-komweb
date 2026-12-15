@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../config/prisma");
+const { getImagePublicUrl } = require("./storage.service");
 
 const {
   generateAccessToken,
@@ -38,6 +39,10 @@ function validateRegisterInput(data) {
 
   if (!normalizedName || !normalizedUsername || !normalizedEmail || !password) {
     throw createError("All fields are required");
+  }
+
+  if (normalizedUsername === "me") {
+    throw createError("Username me is reserved");
   }
 
   if (normalizedName.length < 2 || normalizedName.length > 100) {
@@ -109,7 +114,7 @@ function formatUser(user) {
     username: user.username,
     email: user.email,
     bio: user.bio,
-    profileImagePath: user.profileImagePath,
+    profileImageUrl: getImagePublicUrl(user.profileImagePath, "profile"),
     createdAt: user.createdAt,
   };
 }

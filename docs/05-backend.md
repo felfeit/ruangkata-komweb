@@ -547,6 +547,14 @@ Mekanisme pemrosesan:
 
 Validasi tidak hanya mengandalkan MIME type dari request. Sharp juga digunakan untuk memeriksa format dan memproses data gambar.
 
+### User Profile API
+
+- `GET /api/v1/users/me` memerlukan access token dan mengembalikan profil akun sendiri, termasuk email.
+- `PATCH /api/v1/users/me` memerlukan access token dan hanya menerima `name`, `username`, dan `bio`. Username dinormalisasi menjadi lowercase, harus unik, terdiri dari 3-30 karakter lowercase, angka, atau underscore, serta tidak boleh `me` karena reserved untuk route profil sendiri. Name harus 2-100 karakter. Bio dapat berupa string atau `null`, maksimal 500 karakter; string kosong menghapus bio.
+- `GET /api/v1/users/:username` bersifat publik dan hanya mengembalikan `id`, `name`, `username`, `bio`, `profileImageUrl`, dan `createdAt`.
+- `GET /api/v1/users/:username/articles` bersifat publik dan hanya mengembalikan artikel `PUBLISHED`. Hasil memakai pagination `page` dan `limit` (default 1 dan 10, maksimum 50) serta urutan `publishedAt DESC`, kemudian `createdAt DESC`.
+- Response publik tidak menyertakan email, password hash, refresh token, atau storage path. URL gambar publik diperoleh melalui Storage service.
+
 ### Profile Image Management
 
 Profile image service menangani:
@@ -565,6 +573,9 @@ Business rules:
 - Upload gambar baru dilakukan sebelum database diperbarui.
 - Setelah database berhasil diperbarui, gambar lama dihapus dari Storage.
 - Jika pembaruan database gagal, backend mencoba menghapus gambar baru yang sudah diunggah untuk mencegah orphaned file.
+- Jika penghapusan gambar lama saat replace gagal, gambar baru tetap aktif dan endpoint tetap mengembalikan sukses; kegagalan cleanup dicatat dan gambar lama mungkin tertinggal.
+- Saat delete, file Storage dihapus sebelum `profileImagePath` diubah menjadi `null`. Kegagalan Storage mengembalikan HTTP 500 tanpa mengubah database.
+- Jika penghapusan Storage sukses tetapi update database gagal, backend mencatat error dan mengembalikan HTTP 500. Referensi database dapat menunjuk file yang sudah tidak ada karena operasi lintas database dan Storage tidak atomik.
 
 ### Article Cover Image Management
 
@@ -609,10 +620,12 @@ Path tersebut berada di dalam bucket masing-masing.
 Urutan penghapusan file dari Storage bergantung pada jenis operasinya.
 
 - Pada penggantian gambar, database diperbarui terlebih dahulu sebelum gambar lama dihapus dari Storage.
+- Pada penggantian profile image, kegagalan menghapus gambar lama dicatat dan tidak menggagalkan response sukses; gambar baru tetap aktif.
+- Pada penghapusan profile image, Storage dihapus terlebih dahulu. Jika penghapusan berhasil tetapi update database gagal, backend mencatat error dan mengembalikan HTTP 500 tanpa berpura-pura memulihkan file.
 - Pada penghapusan cover image secara terpisah, database diperbarui sebelum file dihapus dari Storage.
 - Pada penghapusan artikel, cover image dihapus terlebih dahulu dari Storage sebelum artikel dihapus dari database.
 
-Jika penghapusan gambar lama setelah database diperbarui gagal, backend mencatat error pada server log. Kondisi ini dapat meninggalkan orphaned file di Storage.
+Pada penggantian article cover, kegagalan menghapus gambar lama dicatat pada server log dan dapat meninggalkan orphaned file di Storage.
 
 Jika penghapusan cover image gagal saat proses penghapusan artikel, backend menghentikan proses dan mengembalikan HTTP 500. Artikel tetap tersimpan di database.
 
@@ -746,6 +759,7 @@ Jangan pernah membagikan atau meng-commit isi `.env`. Supabase Secret Key hanya 
 | Comment CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
 | Like                | Implemented           | Create, Duplicate Prevention, Delete, Count, dan Status berhasil diuji            |
 | Bookmark            | Implemented           | Create, Duplicate Prevention, Delete, List, Pagination, dan Status berhasil diuji |
+| User Profile API    | Implemented           | Own Profile, Update, Public Profile, dan Published Author Articles diuji          |
 | Profile Image       | Implemented           | Upload, Replace, Delete, dan Validation berhasil diuji                            |
 | Article Cover Image | Implemented           | Upload, Replace, Delete, Ownership, dan Validation berhasil diuji                 |
 | Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |

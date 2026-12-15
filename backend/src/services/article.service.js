@@ -157,6 +157,64 @@ function parsePagination(query = {}) {
   };
 }
 
+async function getPublishedArticlesByUsername(username, query = {}) {
+  const { page, limit, skip } = parsePagination(query);
+  const normalizedUsername =
+    typeof username === "string" ? username.trim().toLowerCase() : "";
+  const author = await prisma.user.findUnique({
+    where: { username: normalizedUsername },
+    select: { id: true },
+  });
+
+  if (!author) {
+    throw createError("User not found", 404);
+  }
+
+  const where = {
+    userId: author.id,
+    status: "PUBLISHED",
+  };
+  const [articles, total] = await prisma.$transaction([
+    prisma.article.findMany({
+      where,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+          },
+        },
+        topic: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+      orderBy: [
+        { publishedAt: "desc" },
+        { createdAt: "desc" },
+        { id: "asc" },
+      ],
+      skip,
+      take: limit,
+    }),
+    prisma.article.count({ where }),
+  ]);
+
+  return {
+    articles,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
 function parsePaginationInteger(value, defaultValue) {
   const input = value ?? defaultValue;
 
@@ -743,28 +801,28 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
 
   const articles = articleIds.length
     ? await prisma.article.findMany({
-        where: {
-          id: {
-            in: articleIds,
+      where: {
+        id: {
+          in: articleIds,
+        },
+      },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
           },
         },
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              username: true,
-            },
-          },
-          topic: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
+        topic: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
           },
         },
-      })
+      },
+    })
     : [];
 
   // findMany tidak menjamin urutan ID sesuai hasil query ranking.
@@ -791,6 +849,7 @@ async function getTrendingArticles(query = {}) {
 module.exports = {
   createArticle,
   getPublishedArticles,
+  getPublishedArticlesByUsername,
   getPublishedArticle,
   getMyArticles,
   updateArticle,

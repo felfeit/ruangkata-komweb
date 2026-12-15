@@ -73,7 +73,10 @@ Response:
       "id": "uuid",
       "name": "Example User",
       "username": "example",
-      "email": "example@example.com"
+      "email": "example@example.com",
+      "bio": null,
+      "profileImageUrl": null,
+      "createdAt": "2026-11-14T10:00:00.000Z"
     },
     "accessToken": "..."
   }
@@ -81,6 +84,7 @@ Response:
 ```
 
 Refresh token dipasang pada cookie HttpOnly dan tidak dikembalikan sebagai field JSON.
+Field foto profil pada response auth selalu menggunakan `profileImageUrl`; nilainya `null` jika user belum mengunggah foto.
 
 Validasi:
 
@@ -117,7 +121,28 @@ Request:
 
 Success: `200 OK`.
 
-Response berisi data user dan access token. Refresh token dipasang melalui cookie HttpOnly.
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "user": {
+      "id": "uuid",
+      "name": "Example User",
+      "username": "example",
+      "email": "example@example.com",
+      "bio": null,
+      "profileImageUrl": null,
+      "createdAt": "2026-11-14T10:00:00.000Z"
+    },
+    "accessToken": "..."
+  }
+}
+```
+
+Refresh token dipasang melalui cookie HttpOnly dan tidak dikembalikan sebagai field JSON. `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
 
 Possible errors:
 
@@ -148,6 +173,8 @@ Ketika berhasil:
 - Refresh token baru diterbitkan.
 - Cookie refresh token diperbarui.
 - Access token baru dikembalikan.
+
+Response berisi user dan access token dengan format yang sama seperti login; `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
 
 Possible errors:
 
@@ -771,7 +798,7 @@ GET /api/v1/search?q=programming
         "name": "John Doe",
         "username": "johndoe",
         "bio": "Software developer",
-        "profileImagePath": "profiles/user-uuid/image.webp"
+        "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp"
       }
     ]
   }
@@ -802,10 +829,104 @@ Query melebihi 100 karakter:
 
 - Pencarian artikel, topic, dan pengguna dijalankan secara paralel menggunakan `Promise.all()`.
 - Artikel draft tidak ditampilkan dalam hasil pencarian publik.
-- Data sensitif pengguna seperti email dan password hash tidak disertakan.
+- Data sensitif pengguna seperti email dan password hash tidak disertakan. Path Storage internal tidak dikembalikan; gambar profil diberikan sebagai `profileImageUrl`.
 - Endpoint belum menggunakan pagination; setiap kategori dibatasi maksimal 10 hasil.
 
-## 7. User Profile Image Endpoints
+## 7. User Profile and Image Endpoints
+
+### GET `/users/me`
+
+Mengambil profil akun pengguna yang sedang login.
+
+Access: Authenticated.
+
+Success: `200 OK`.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user-uuid",
+    "name": "Example User",
+    "username": "example",
+    "email": "example@example.com",
+    "bio": "Software developer",
+    "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp",
+    "createdAt": "2026-11-14T10:00:00.000Z",
+    "updatedAt": "2026-11-14T10:00:00.000Z"
+  }
+}
+```
+
+Email hanya ditampilkan pada profil akun sendiri. Password hash, refresh token, dan storage path tidak disertakan.
+
+### PATCH `/users/me`
+
+Memperbarui sebagian profil akun pengguna yang sedang login.
+
+Access: Authenticated.
+
+Request:
+
+```json
+{
+  "name": "Example Writer",
+  "username": "example_writer",
+  "bio": "Software developer"
+}
+```
+
+Semua field bersifat opsional, tetapi minimal satu field harus dikirim. Hanya `name`, `username`, dan `bio` yang dapat diubah.
+
+Validation:
+
+- `name`: string 2-100 karakter setelah trim.
+- `username`: string 3-30 karakter; hanya lowercase letters, angka, dan underscore. Input dinormalisasi menjadi lowercase. Username `me` reserved untuk route profil sendiri.
+- `bio`: string maksimal 500 karakter atau `null`; string kosong setelah trim akan menghapus bio.
+- Field selain ketiga field tersebut ditolak. Email tidak dapat diubah melalui endpoint ini.
+
+Username yang telah digunakan mengembalikan `409 Conflict`. Input tidak valid mengembalikan `400 Bad Request`.
+
+Success: `200 OK` dengan response profil akun sendiri yang sama seperti `GET /users/me`, ditambah message `Profile updated successfully`.
+
+### GET `/users/:username`
+
+Mengambil profil penulis berdasarkan username. Endpoint publik dan dapat digunakan guest maupun pengguna yang login.
+
+Success: `200 OK`.
+
+Response hanya memuat informasi publik:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user-uuid",
+    "name": "Example Writer",
+    "username": "example_writer",
+    "bio": "Software developer",
+    "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp",
+    "createdAt": "2026-11-14T10:00:00.000Z"
+  }
+}
+```
+
+Email, password hash, refresh token, dan `profileImagePath` tidak disertakan. User yang tidak ditemukan mengembalikan `404 Not Found`.
+
+### GET `/users/:username/articles`
+
+Mengambil artikel yang sudah dipublikasikan oleh penulis. Endpoint publik; artikel berstatus `DRAFT` tidak pernah disertakan.
+
+Query parameters menggunakan konvensi daftar artikel:
+
+| Parameter | Default | Keterangan                              |
+| --------- | ------: | --------------------------------------- |
+| `page`    |       1 | Nomor halaman                           |
+| `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
+
+Hasil diurutkan berdasarkan `publishedAt` terbaru, lalu `createdAt` terbaru. Response menggunakan `data` dan metadata `pagination` seperti `GET /articles`. Username penulis yang tidak ditemukan mengembalikan `404 Not Found`.
 
 ### POST `/users/me/profile-image`
 
@@ -832,7 +953,6 @@ Response:
     "id": "uuid",
     "name": "Example User",
     "username": "example",
-    "profileImagePath": "users/user-uuid/image-uuid.webp",
     "updatedAt": "2026-11-14T10:00:00.000Z",
     "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image-uuid.webp",
     "imageSize": 250000
@@ -853,6 +973,7 @@ Business rules:
 - Gambar disimpan pada Supabase Storage bucket `profile-images`.
 - Database hanya menyimpan storage path, bukan public URL.
 - Ketika mengganti foto profil, gambar lama dihapus setelah gambar baru berhasil diunggah dan database berhasil diperbarui.
+- Jika penghapusan gambar lama gagal, gambar baru tetap aktif dan request tetap mengembalikan `200 OK`. Kegagalan cleanup dicatat pada server log dan gambar lama mungkin tertinggal di Storage.
 
 Possible errors:
 
@@ -889,8 +1010,10 @@ Business rules:
 
 - User harus login.
 - User ID berasal dari access token.
-- `profileImagePath` pada database diubah menjadi `null`.
 - File gambar dihapus dari Supabase Storage bucket `profile-images`.
+- Setelah penghapusan Storage berhasil, `profileImagePath` pada database diubah menjadi `null`.
+- Jika penghapusan Storage gagal, endpoint mengembalikan `500 Internal Server Error` dan path database tetap tidak berubah.
+- Jika penghapusan Storage berhasil tetapi update database gagal, endpoint mencatat error dan mengembalikan `500 Internal Server Error`. Referensi database dapat menunjuk file yang sudah tidak ada; file yang telah terhapus tidak dapat di-rollback.
 
 Possible errors:
 
@@ -1520,6 +1643,10 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Article  | Delete Article Cover Image      | Implemented |
 | Topic    | List Topics                     | Implemented |
 | Search   | Unified Search                  | Implemented |
+| User     | Get My Profile                  | Implemented |
+| User     | Update My Profile               | Implemented |
+| User     | Get Public Profile              | Implemented |
+| User     | Get Published Author Articles   | Implemented |
 | Comment  | Create Comment                  | Implemented |
 | Comment  | Get Comments                    | Implemented |
 | Comment  | Update Comment                  | Implemented |
@@ -1561,6 +1688,7 @@ Pengujian yang telah berhasil diselesaikan:
 - Comment CRUD: Create, Read, Update, dan Delete.
 - Like: Create Like, Duplicate Like Prevention, Delete Like, Get Like Count, dan Get Like Status.
 - Bookmark: Create Bookmark, Duplicate Bookmark Prevention, Delete Bookmark, Get My Bookmarks, Pagination, Get Bookmark Status, dan User Data Isolation.
+- User Profile: Get My Profile, Update My Profile, Validation, Duplicate Username, Public Profile Privacy, Public Published Articles, Pagination, dan Storage Failure Handling.
 - User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
 - Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
 - Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.

@@ -1,6 +1,49 @@
 
 const userService = require("../services/user.service");
 
+async function getMyProfile(req, res, next) {
+    try {
+        const user = await userService.getMyProfile(req.user.id);
+
+        return res.status(200).json({
+            success: true,
+            data: user,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function updateMyProfile(req, res, next) {
+    try {
+        const user = await userService.updateMyProfile(
+            req.user.id,
+            req.body,
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            data: user,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function getPublicProfile(req, res, next) {
+    try {
+        const user = await userService.getPublicProfile(req.params.username);
+
+        return res.status(200).json({
+            success: true,
+            data: user,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function updateProfileImage(req, res, next) {
     try {
         const user = await userService.updateProfileImage(
@@ -33,6 +76,9 @@ async function deleteProfileImage(req, res, next) {
 }
 
 module.exports = {
+    getMyProfile,
+    updateMyProfile,
+    getPublicProfile,
     updateProfileImage,
     deleteProfileImage,
 };

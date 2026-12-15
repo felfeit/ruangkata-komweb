@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { getImagePublicUrl } = require("./storage.service");
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -91,7 +92,10 @@ async function searchAll(query = {}) {
   return {
     articles,
     topics,
-    users,
+    users: users.map(({ profileImagePath, ...user }) => ({
+      ...user,
+      profileImageUrl: getImagePublicUrl(profileImagePath, "profile"),
+    })),
   };
 }
 

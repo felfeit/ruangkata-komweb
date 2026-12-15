@@ -55,13 +55,17 @@
 
 ## 4. Assumptions and Open Discussion
 
+Keputusan produk:
+
+- Profil penulis publik termasuk MVP dan dapat dilihat guest maupun pengguna yang login.
+- Fitur follow tidak termasuk MVP.
+
 Hal berikut perlu disepakati sebelum endpoint terkait difinalisasikan:
 
 - Apakah komentar dapat diedit atau hanya bisa dihapus saja?
 - Apakah penulis dapat menghapus artikel yang sudah dipublikasikan langsung?
 - Apakah slug dibuat otomatis dari judul dan bagaimana menangani duplikasi slug?
 - Apakah upload gambar artikel dibatasi hanya untuk pemilik artikel?
-- Apakah halaman profil publik termasuk MVP?
 - Apakah guest boleh melihat daftar kategori dan jumlah interaksi?
 
 Jangan membuat perilaku frontend berdasarkan asumsi yang belum disepakati.

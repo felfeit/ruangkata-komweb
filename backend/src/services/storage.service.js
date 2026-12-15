@@ -43,16 +43,29 @@ async function uploadImage(file, type, ownerId) {
     throw new Error(`Image upload failed: ${error.message}`);
   }
 
-  const { data: publicData } = supabase.storage
-    .from(bucket)
-    .getPublicUrl(data.path);
+  const publicUrl = getImagePublicUrl(data.path, type);
 
   return {
     path: data.path,
-    url: publicData.publicUrl,
+    url: publicUrl,
     size: processedImage.size,
     mimetype: processedImage.mimetype,
   };
+}
+
+function getImagePublicUrl(filePath, type) {
+  if (!filePath) {
+    return null;
+  }
+
+  if (!["profile", "article"].includes(type)) {
+    throw new Error("Invalid image type");
+  }
+
+  const bucket = type === "profile" ? profileImageBucket : articleImageBucket;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+
+  return data.publicUrl;
 }
 
 const UUID_WEBP_FILENAME_REGEX =
@@ -125,4 +138,5 @@ async function deleteImage(filePath, type, ownerId) {
 module.exports = {
   uploadImage,
   deleteImage,
+  getImagePublicUrl,
 };
