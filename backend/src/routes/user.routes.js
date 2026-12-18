@@ -10,6 +10,8 @@ const upload = require("../middlewares/upload.middleware");
 router.get("/me", authenticateToken, userController.getMyProfile);
 router.patch("/me", authenticateToken, userController.updateMyProfile);
 
+router.get("/recommended", userController.getRecommendedAuthors);
+
 // Upload or replace profile image
 router.post(
     "/me/profile-image",

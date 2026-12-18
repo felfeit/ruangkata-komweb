@@ -6,7 +6,10 @@ const router = express.Router();
 const authenticateToken = require("../middlewares/auth.middleware");
 const articleController = require("../controllers/article.controller");
 const { requireArticleOwner } = require("../middlewares/ownership.middleware");
-const { validateUuidParam } = require("../middlewares/validateUuid.middleware");
+const {
+  validateUuidParam,
+  validateUuidQuery,
+} = require("../middlewares/validateUuid.middleware");
 
 // Artikel milik user (harus diletakkan sebelum /:articleId)
 router.get("/my", authenticateToken, articleController.getMyArticles);
@@ -18,7 +21,11 @@ router.get("/featured", articleController.getFeaturedArticle);
 router.get("/trending", articleController.getTrendingArticles);
 
 // Daftar artikel publik
-router.get("/", articleController.getPublishedArticles);
+router.get(
+  "/",
+  validateUuidQuery("topicId"),
+  articleController.getPublishedArticles,
+);
 
 // Membuat artikel
 router.post("/", authenticateToken, articleController.createArticle);

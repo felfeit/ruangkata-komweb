@@ -19,7 +19,26 @@ function validateUuidParam(paramName) {
   };
 }
 
+function validateUuidQuery(paramName) {
+  return (req, res, next) => {
+    const value = req.query[paramName];
+
+    if (
+      value !== undefined &&
+      (typeof value !== "string" || !UUID_REGEX.test(value))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid ${paramName} format`,
+      });
+    }
+
+    return next();
+  };
+}
+
 module.exports = {
   validateUuidParam,
+  validateUuidQuery,
   UUID_REGEX,
 };

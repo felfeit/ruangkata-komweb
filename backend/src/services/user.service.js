@@ -181,6 +181,45 @@ async function getPublicProfile(username) {
     return formatProfile(user);
 }
 
+async function getRecommendedAuthors() {
+    const rankedAuthors = await prisma.article.groupBy({
+        by: ["userId"],
+        where: { status: "PUBLISHED" },
+        _count: { id: true },
+        _max: { publishedAt: true },
+        orderBy: [
+            { _count: { id: "desc" } },
+            { _max: { publishedAt: "desc" } },
+            { userId: "asc" },
+        ],
+        take: 5,
+    });
+
+    if (!rankedAuthors.length) {
+        return [];
+    }
+
+    const users = await prisma.user.findMany({
+        where: {
+            id: { in: rankedAuthors.map((author) => author.userId) },
+        },
+        select: {
+            id: true,
+            name: true,
+            username: true,
+            bio: true,
+            profileImagePath: true,
+            createdAt: true,
+        },
+    });
+    const usersById = new Map(users.map((user) => [user.id, user]));
+
+    return rankedAuthors
+        .map((author) => usersById.get(author.userId))
+        .filter(Boolean)
+        .map(formatProfile);
+}
+
 async function updateProfileImage(userId, file) {
     if (!file) {
         throw createError("Profile image is required");
@@ -291,6 +330,7 @@ module.exports = {
     getMyProfile,
     updateMyProfile,
     getPublicProfile,
+    getRecommendedAuthors,
     updateProfileImage,
     deleteProfileImage,
 };

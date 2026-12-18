@@ -13,6 +13,10 @@ process.env.SUPABASE_PROFILE_IMAGE_STORAGE_BUCKET = "profile-images";
 process.env.CLIENT_URL = "http://localhost:5173";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
+const TOPIC_A_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TOPIC_B_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const TOPIC_WITHOUT_ARTICLES_ID =
+  "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ARTICLE_IDS = [
   "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -23,7 +27,11 @@ const rankedRows = [
   { id: ARTICLE_IDS[1], score: 0 },
   { id: ARTICLE_IDS[2], score: 0 },
 ];
-const articleRows = ARTICLE_IDS.map((id) => ({ id, title: `Article ${id}` }));
+const articleRows = ARTICLE_IDS.map((id, index) => ({
+  id,
+  title: `Article ${id}`,
+  topicId: index < 2 ? TOPIC_A_ID : TOPIC_B_ID,
+}));
 const articlesById = new Map(articleRows.map((article) => [article.id, article]));
 
 let prismaCallCount;
@@ -47,12 +55,22 @@ const mockPrisma = {
           .filter(Boolean);
       }
 
-      return articleRows;
+      return articleRows
+        .filter(
+          (article) =>
+            args.where.topicId === undefined ||
+            article.topicId === args.where.topicId,
+        )
+        .slice(args.skip, args.skip + args.take);
     },
     count: async (args) => {
       prismaCallCount += 1;
       articleCountArgs.push(args);
-      return articleRows.length;
+      return articleRows.filter(
+        (article) =>
+          args.where.topicId === undefined ||
+          article.topicId === args.where.topicId,
+      ).length;
     },
   },
   $transaction: async (operations) => {
@@ -65,7 +83,15 @@ const mockPrisma = {
 
     const limit = values.at(-2);
     const skip = values.at(-1);
-    return rankedRows.slice(skip, skip + limit);
+    const topicId = values.find((value) =>
+      [TOPIC_A_ID, TOPIC_B_ID, TOPIC_WITHOUT_ARTICLES_ID].includes(value),
+    );
+    const matchingRows = topicId
+      ? rankedRows.filter(
+          (row) => articlesById.get(row.id)?.topicId === topicId,
+        )
+      : rankedRows;
+    return matchingRows.slice(skip, skip + limit);
   },
 };
 
@@ -135,6 +161,9 @@ describe("Article ranking and pagination (F3)", () => {
     const response = await invokeApp("GET", "/api/v1/articles");
 
     assert.equal(response.status, 200);
+    assert.deepEqual(articleFindManyArgs[0].where, {
+      status: "PUBLISHED",
+    });
     assert.equal(articleFindManyArgs[0].skip, 0);
     assert.equal(articleFindManyArgs[0].take, 10);
     assert.deepEqual(response.body.pagination, {
@@ -284,5 +313,91 @@ describe("Article ranking and pagination (F3)", () => {
       contains: expectedSearchPattern,
       mode: "insensitive",
     });
+  });
+
+  it("filters latest articles by topic and paginates only matching results", async () => {
+    const response = await invokeApp(
+      "GET",
+      `/api/v1/articles?topicId=${TOPIC_A_ID}&page=2&limit=1`,
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(articleFindManyArgs[0].where, {
+      status: "PUBLISHED",
+      topicId: TOPIC_A_ID,
+    });
+    assert.deepEqual(articleCountArgs[0].where, {
+      status: "PUBLISHED",
+      topicId: TOPIC_A_ID,
+    });
+    assert.deepEqual(
+      response.body.data.map((article) => article.id),
+      [ARTICLE_IDS[1]],
+    );
+    assert.deepEqual(response.body.pagination, {
+      page: 2,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+  });
+
+  it("filters popular ranking and total by topic", async () => {
+    const response = await invokeApp(
+      "GET",
+      `/api/v1/articles?sort=popular&topicId=${TOPIC_B_ID}`,
+    );
+
+    assert.equal(response.status, 200);
+    assert.match(rawQueries[0].sql, /a\.topic_id = \?::uuid/);
+    assert.equal(
+      rawQueries[0].values.filter((value) => value === TOPIC_B_ID).length,
+      2,
+    );
+    assert.deepEqual(articleCountArgs[0].where, {
+      status: "PUBLISHED",
+      topicId: TOPIC_B_ID,
+    });
+    assert.deepEqual(articleFindManyArgs[0].where.id.in, [ARTICLE_IDS[2]]);
+    assert.deepEqual(
+      response.body.data.map((article) => article.id),
+      [ARTICLE_IDS[2]],
+    );
+    assert.deepEqual(response.body.pagination, {
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    });
+  });
+
+  it("returns an empty page for a valid topic with no published articles", async () => {
+    const response = await invokeApp(
+      "GET",
+      `/api/v1/articles?topicId=${TOPIC_WITHOUT_ARTICLES_ID}`,
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data, []);
+    assert.deepEqual(response.body.pagination, {
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("rejects an invalid topic UUID before querying Prisma", async () => {
+    const response = await invokeApp(
+      "GET",
+      "/api/v1/articles?topicId=not-a-uuid",
+    );
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(response.body, {
+      success: false,
+      message: "Invalid topicId format",
+    });
+    assert.equal(prismaCallCount, 0);
   });
 });

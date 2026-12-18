@@ -235,6 +235,7 @@ Query parameters:
 | `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
 | `search`  |       - | Pencarian berdasarkan judul artikel     |
 | `sort`    |  latest | Urutan artikel: latest atau popular     |
+| `topicId` |       - | Filter berdasarkan ID topic (UUID)      |
 
 Success: `200 OK`.
 
@@ -283,6 +284,8 @@ Business rules:
 - Parameter `search` maksimal 100 karakter.
 - `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Parameter `sort` hanya menerima `latest` atau `popular`.
+- Parameter `topicId`, jika diberikan, harus berupa UUID; format tidak valid menghasilkan `400 Bad Request`.
+- `topicId` memfilter artikel untuk kedua pilihan `sort`, `latest` maupun `popular`. Pagination `total` dan `totalPages` dihitung setelah filter topic dan pencarian diterapkan. Topic valid tanpa artikel menghasilkan `data: []` dengan `total: 0`.
 - `latest` mengurutkan artikel berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - `popular` mengurutkan artikel berdasarkan total likes, comments, dan bookmarks sepanjang waktu.
 - `popular` mengurutkan berdasarkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
@@ -914,6 +917,14 @@ Response hanya memuat informasi publik:
 ```
 
 Email, password hash, refresh token, dan `profileImagePath` tidak disertakan. User yang tidak ditemukan mengembalikan `404 Not Found`.
+
+### GET `/users/recommended`
+
+Mengambil maksimal lima penulis yang memiliki artikel berstatus `PUBLISHED`. Endpoint publik dan tidak memerlukan authentication.
+
+Penulis diurutkan berdasarkan jumlah artikel published terbanyak, kemudian tanggal artikel published terbaru, lalu user ID ascending sebagai tie-breaker stabil. Response menggunakan format profil publik yang sama seperti `GET /users/:username`; email, password hash, refresh token, dan `profileImagePath` tidak disertakan.
+
+Success: `200 OK` dengan `data` berupa array profil penulis. Jika belum ada penulis dengan artikel published, array kosong dikembalikan.
 
 ### GET `/users/:username/articles`
 

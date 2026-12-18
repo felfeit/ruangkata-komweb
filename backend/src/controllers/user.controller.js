@@ -44,6 +44,19 @@ async function getPublicProfile(req, res, next) {
     }
 }
 
+async function getRecommendedAuthors(req, res, next) {
+    try {
+        const authors = await userService.getRecommendedAuthors();
+
+        return res.status(200).json({
+            success: true,
+            data: authors,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function updateProfileImage(req, res, next) {
     try {
         const user = await userService.updateProfileImage(
@@ -79,6 +92,7 @@ module.exports = {
     getMyProfile,
     updateMyProfile,
     getPublicProfile,
+    getRecommendedAuthors,
     updateProfileImage,
     deleteProfileImage,
 };

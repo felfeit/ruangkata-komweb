@@ -269,6 +269,10 @@ async function getPublishedArticles(query = {}) {
     }
   }
 
+  if (query.topicId !== undefined) {
+    where.topicId = query.topicId;
+  }
+
   const [articles, total] = await prisma.$transaction([
     prisma.article.findMany({
       where,
@@ -748,6 +752,12 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     };
   }
 
+  const topicId = period === "all" ? query.topicId ?? null : null;
+
+  if (topicId !== null) {
+    where.topicId = topicId;
+  }
+
   const since =
     period === "trending"
       ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
@@ -786,6 +796,7 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
         ${searchPattern}::text IS NULL OR
         a.title ILIKE '%' || ${searchPattern} || '%' ESCAPE E'\\\\'
       )
+      AND (${topicId}::uuid IS NULL OR a.topic_id = ${topicId}::uuid)
     ORDER BY
       score DESC,
       a.published_at DESC,
