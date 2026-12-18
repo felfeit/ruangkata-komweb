@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const authenticateToken = require("../middlewares/auth.middleware");
+const { validateUuidParam } = require("../middlewares/validateUuid.middleware");
 const bookmarkController = require("../controllers/bookmark.controller");
 
 // Mengambil daftar bookmark pengguna
@@ -16,6 +17,7 @@ router.get(
 router.post(
     "/articles/:articleId",
     authenticateToken,
+    validateUuidParam("articleId"),
     bookmarkController.createBookmark,
 );
 
@@ -23,6 +25,7 @@ router.post(
 router.delete(
     "/articles/:articleId",
     authenticateToken,
+    validateUuidParam("articleId"),
     bookmarkController.deleteBookmark,
 );
 
@@ -30,6 +33,7 @@ router.delete(
 router.get(
     "/articles/:articleId",
     authenticateToken,
+    validateUuidParam("articleId"),
     bookmarkController.checkBookmarkStatus,
 );
 

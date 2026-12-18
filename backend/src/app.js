@@ -1,4 +1,5 @@
 const express = require("express");
+const cors = require("cors");
 const multer = require("multer");
 const cookieParser = require("cookie-parser");
 
@@ -9,22 +10,47 @@ const likeRoutes = require("./routes/like.routes");
 const bookmarkRoutes = require("./routes/bookmark.routes");
 const userRoutes = require("./routes/user.routes");
 const searchRoutes = require("./routes/search.routes");
+const topicsRoutes = require("./routes/topics.routes");
 
 const app = express();
 
-// Parse JSON request body
-app.use(express.json());
+app.disable("x-powered-by");
+
+// Configure CORS for frontend origin with credentials
+const allowedOrigin = process.env.CLIENT_URL;
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigin && origin === allowedOrigin) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
 
 // Parse HTTP cookies
 app.use(cookieParser());
 
 app.use("/api/v1/auth", authRoutes);
+
+// Parse JSON request body for non-auth routes.
+app.use(express.json());
+
 app.use("/api/v1/articles", articleRoutes);
 app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/likes", likeRoutes);
 app.use("/api/v1/bookmarks", bookmarkRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/topics", topicsRoutes);
 
 // Global error handler
 app.use((err, req, res, next) => {

@@ -28,6 +28,23 @@ async function getPublishedArticles(req, res, next) {
   }
 }
 
+async function getPublishedArticlesByUsername(req, res, next) {
+  try {
+    const result = await articleService.getPublishedArticlesByUsername(
+      req.params.username,
+      req.query,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: result.articles,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 
 async function getFeaturedArticle(req, res, next) {
   try {
@@ -158,6 +175,7 @@ async function deleteCoverImage(req, res, next) {
 module.exports = {
   createArticle,
   getPublishedArticles,
+  getPublishedArticlesByUsername,
   getFeaturedArticle,
   getTrendingArticles,
   getPublishedArticle,

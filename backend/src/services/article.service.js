@@ -133,22 +133,104 @@ async function createArticle(userId, data) {
 }
 
 function parsePagination(query = {}) {
-  const page = Number(query.page ?? 1);
-  const limit = Number(query.limit ?? 10);
+  const page = parsePaginationInteger(query.page, 1);
+  const limit = parsePaginationInteger(query.limit, 10);
 
-  if (!Number.isInteger(page) || page < 1) {
+  if (!Number.isSafeInteger(page) || page < 1) {
     throw createError("Page must be a positive integer");
   }
 
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
     throw createError("Limit must be between 1 and 50");
+  }
+
+  const skip = (page - 1) * limit;
+
+  if (!Number.isSafeInteger(skip)) {
+    throw createError("Invalid pagination parameters");
   }
 
   return {
     page,
     limit,
-    skip: (page - 1) * limit,
+    skip,
   };
+}
+
+async function getPublishedArticlesByUsername(username, query = {}) {
+  const { page, limit, skip } = parsePagination(query);
+  const normalizedUsername =
+    typeof username === "string" ? username.trim().toLowerCase() : "";
+  const author = await prisma.user.findUnique({
+    where: { username: normalizedUsername },
+    select: { id: true },
+  });
+
+  if (!author) {
+    throw createError("User not found", 404);
+  }
+
+  const where = {
+    userId: author.id,
+    status: "PUBLISHED",
+  };
+  const [articles, total] = await prisma.$transaction([
+    prisma.article.findMany({
+      where,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+          },
+        },
+        topic: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+      orderBy: [
+        { publishedAt: "desc" },
+        { createdAt: "desc" },
+        { id: "asc" },
+      ],
+      skip,
+      take: limit,
+    }),
+    prisma.article.count({ where }),
+  ]);
+
+  return {
+    articles,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
+function parsePaginationInteger(value, defaultValue) {
+  const input = value ?? defaultValue;
+
+  if (typeof input === "string") {
+    if (/^[0-9]+$/.exec(input)?.[0] !== input) {
+      return Number.NaN;
+    }
+  } else if (typeof input !== "number") {
+    return Number.NaN;
+  }
+
+  return Number(input);
+}
+
+function escapeLikePattern(value) {
+  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 async function getPublishedArticles(query = {}) {
@@ -181,10 +263,14 @@ async function getPublishedArticles(query = {}) {
 
     if (search) {
       where.title = {
-        contains: search,
+        contains: escapeLikePattern(search),
         mode: "insensitive",
       };
     }
+  }
+
+  if (query.topicId !== undefined) {
+    where.topicId = query.topicId;
   }
 
   const [articles, total] = await prisma.$transaction([
@@ -453,6 +539,38 @@ async function updateArticle(articleId, userId, data) {
 }
 
 async function deleteArticle(articleId, userId) {
+  const article = await prisma.article.findFirst({
+    where: {
+      id: articleId,
+      userId,
+    },
+    select: {
+      id: true,
+      coverImagePath: true,
+    },
+  });
+
+  if (!article) {
+    throw createError("Article not found", 404);
+  }
+
+  // Hapus cover image terlebih dahulu.
+  if (article.coverImagePath) {
+    try {
+      await deleteImage(article.coverImagePath, "article", articleId);
+    } catch (error) {
+      console.error(
+        "Failed to delete article cover image from storage:",
+        error,
+      );
+
+      throw createError(
+        "Failed to delete article cover image. Article was not deleted.",
+        500,
+      );
+    }
+  }
+
   const result = await prisma.article.deleteMany({
     where: {
       id: articleId,
@@ -625,11 +743,19 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     if (!search) search = null;
   }
 
-  if (search) {
+  const searchPattern = search === null ? null : escapeLikePattern(search);
+
+  if (searchPattern) {
     where.title = {
-      contains: search,
+      contains: searchPattern,
       mode: "insensitive",
     };
+  }
+
+  const topicId = period === "all" ? query.topicId ?? null : null;
+
+  if (topicId !== null) {
+    where.topicId = topicId;
   }
 
   const since =
@@ -666,11 +792,16 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     ) b ON b.article_id = a.id
     WHERE
       a.status = 'PUBLISHED'
-      AND (${search}::text IS NULL OR a.title ILIKE '%' || ${search} || '%')
+      AND (
+        ${searchPattern}::text IS NULL OR
+        a.title ILIKE '%' || ${searchPattern} || '%' ESCAPE E'\\\\'
+      )
+      AND (${topicId}::uuid IS NULL OR a.topic_id = ${topicId}::uuid)
     ORDER BY
       score DESC,
       a.published_at DESC,
-      a.created_at DESC
+      a.created_at DESC,
+      a.id ASC
     LIMIT ${limit}
     OFFSET ${skip}
   `;
@@ -681,28 +812,28 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
 
   const articles = articleIds.length
     ? await prisma.article.findMany({
-        where: {
-          id: {
-            in: articleIds,
+      where: {
+        id: {
+          in: articleIds,
+        },
+      },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
           },
         },
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              username: true,
-            },
-          },
-          topic: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
+        topic: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
           },
         },
-      })
+      },
+    })
     : [];
 
   // findMany tidak menjamin urutan ID sesuai hasil query ranking.
@@ -729,6 +860,7 @@ async function getTrendingArticles(query = {}) {
 module.exports = {
   createArticle,
   getPublishedArticles,
+  getPublishedArticlesByUsername,
   getPublishedArticle,
   getMyArticles,
   updateArticle,

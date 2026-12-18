@@ -49,6 +49,7 @@ backend/
 │   │   └── bookmark.controller.js
 │   ├── middlewares/
 │   │   ├── auth.middleware.js
+│   │   ├── authRateLimit.middleware.js
 │   │   ├── ownership.middleware.js
 │   │   └── upload.middleware.js
 │   ├── routes/
@@ -104,6 +105,21 @@ Auth endpoints:
 | POST   | `/api/v1/auth/login`    | Login pengguna                    |
 | POST   | `/api/v1/auth/refresh`  | Memperbarui token                 |
 | POST   | `/api/v1/auth/logout`   | Logout dan mencabut refresh token |
+
+### Authentication Rate Limiting
+
+Setiap endpoint authentication memiliki rate limiter terpisah berdasarkan IP client. Semua request dihitung, termasuk request yang gagal. Batas yang berlaku:
+
+| Endpoint                     | Batas                  |
+| ---------------------------- | ---------------------- |
+| `POST /api/v1/auth/login`    | 10 request per 15 menit |
+| `POST /api/v1/auth/register` | 5 request per 1 jam |
+| `POST /api/v1/auth/refresh`  | 60 request per 1 menit  |
+| `POST /api/v1/auth/logout`   | 30 request per 1 menit  |
+
+Request yang melewati batas mengembalikan `429 Too Many Requests` dengan format error API standar. Standard rate-limit headers disertakan, termasuk `Retry-After` saat batas terlampaui; legacy `X-RateLimit-*` headers tidak digunakan.
+
+Rate limiter menggunakan in-memory store per proses. Pada deployment multi-instance, setiap instance memiliki hitungan terpisah dan shared store diperlukan untuk batas lintas instance. Express `trust proxy` tidak diaktifkan secara default, sehingga alamat IP berasal dari koneksi langsung. Jika aplikasi berada di belakang reverse proxy, konfigurasi hanya proxy hop yang benar-benar dipercaya sebelum deployment; tanpa konfigurasi tersebut, request dapat terlihat berasal dari alamat proxy yang sama.
 
 ### Token Configuration
 
@@ -215,15 +231,16 @@ Article service menangani operasi:
 - Pengguna dapat melihat artikel miliknya melalui endpoint `/articles/my`.
 - Endpoint `/articles/my` dapat menampilkan artikel draft dan published.
 - Daftar artikel menggunakan pagination dengan default page 1 dan limit 10.
-- Maksimal limit adalah 50.
+- Page dan limit harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer.
 - Pencarian artikel saat ini menggunakan judul dan tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada pencarian diperlakukan sebagai karakter literal.
 - Parameter pencarian maksimal 100 karakter.
 - Daftar artikel publik mendukung sorting `latest` dan `popular`.
 - Sorting `latest` menggunakan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - Sorting `popular` menggunakan total likes, comments, dan bookmarks sepanjang waktu.
+- Ranking `popular` dan `trending` mengurutkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Featured article dipilih berdasarkan artikel published terbaru.
 - Trending articles dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
-- Jika skor popularitas atau trending sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
 
 #### Update Article
 
@@ -239,6 +256,9 @@ Article service menangani operasi:
 #### Delete Article
 
 - Hanya pemilik artikel yang dapat menghapus artikel.
+- Cover image artikel dihapus terlebih dahulu dari Supabase Storage jika tersedia.
+- Jika penghapusan cover image dari Storage gagal, proses penghapusan artikel dihentikan dan artikel tetap tersimpan di database.
+- Setelah cover image berhasil dihapus, artikel dihapus dari database.
 - Penghapusan artikel juga menghapus komentar, like, dan bookmark terkait melalui cascade database.
 
 ## 8. Topic Management
@@ -265,6 +285,12 @@ Artikel yang tidak memiliki topic tetap dapat dibuat dan ditampilkan.
 Saat ini article service menggunakan relasi `topic` untuk menyertakan informasi topic pada response artikel.
 
 Pengelolaan relasi topic pada artikel dilakukan melalui field `topicId`.
+
+### Topics API
+
+Endpoint publik `GET /api/v1/topics` mengembalikan seluruh topic beserta jumlah artikel berstatus `PUBLISHED` pada field `publishedArticleCount`.
+
+Topic tanpa artikel tetap dikembalikan dengan jumlah `0`. Hasil diurutkan berdasarkan `name` ascending, lalu `id` ascending. Endpoint tidak menggunakan pagination.
 
 ## 9. Unified Search Module
 
@@ -521,6 +547,14 @@ Mekanisme pemrosesan:
 
 Validasi tidak hanya mengandalkan MIME type dari request. Sharp juga digunakan untuk memeriksa format dan memproses data gambar.
 
+### User Profile API
+
+- `GET /api/v1/users/me` memerlukan access token dan mengembalikan profil akun sendiri, termasuk email.
+- `PATCH /api/v1/users/me` memerlukan access token dan hanya menerima `name`, `username`, dan `bio`. Username dinormalisasi menjadi lowercase, harus unik, terdiri dari 3-30 karakter lowercase, angka, atau underscore, serta tidak boleh `me` karena reserved untuk route profil sendiri. Name harus 2-100 karakter. Bio dapat berupa string atau `null`, maksimal 500 karakter; string kosong menghapus bio.
+- `GET /api/v1/users/:username` bersifat publik dan hanya mengembalikan `id`, `name`, `username`, `bio`, `profileImageUrl`, dan `createdAt`.
+- `GET /api/v1/users/:username/articles` bersifat publik dan hanya mengembalikan artikel `PUBLISHED`. Hasil memakai pagination `page` dan `limit` (default 1 dan 10, maksimum 50) serta urutan `publishedAt DESC`, kemudian `createdAt DESC`.
+- Response publik tidak menyertakan email, password hash, refresh token, atau storage path. URL gambar publik diperoleh melalui Storage service.
+
 ### Profile Image Management
 
 Profile image service menangani:
@@ -539,6 +573,9 @@ Business rules:
 - Upload gambar baru dilakukan sebelum database diperbarui.
 - Setelah database berhasil diperbarui, gambar lama dihapus dari Storage.
 - Jika pembaruan database gagal, backend mencoba menghapus gambar baru yang sudah diunggah untuk mencegah orphaned file.
+- Jika penghapusan gambar lama saat replace gagal, gambar baru tetap aktif dan endpoint tetap mengembalikan sukses; kegagalan cleanup dicatat dan gambar lama mungkin tertinggal.
+- Saat delete, file Storage dihapus sebelum `profileImagePath` diubah menjadi `null`. Kegagalan Storage mengembalikan HTTP 500 tanpa mengubah database.
+- Jika penghapusan Storage sukses tetapi update database gagal, backend mencatat error dan mengembalikan HTTP 500. Referensi database dapat menunjuk file yang sudah tidak ada karena operasi lintas database dan Storage tidak atomik.
 
 ### Article Cover Image Management
 
@@ -580,11 +617,17 @@ Path tersebut berada di dalam bucket masing-masing.
 
 ### Storage Deletion Handling
 
-Penghapusan gambar dari Storage dilakukan setelah database diperbarui.
+Urutan penghapusan file dari Storage bergantung pada jenis operasinya.
 
-Jika penghapusan file lama gagal, backend mencatat error pada server log. Operasi database tetap dipertahankan agar referensi gambar aktif tidak menunjuk ke file lama yang sudah digantikan atau dihapus.
+- Pada penggantian gambar, database diperbarui terlebih dahulu sebelum gambar lama dihapus dari Storage.
+- Pada penggantian profile image, kegagalan menghapus gambar lama dicatat dan tidak menggagalkan response sukses; gambar baru tetap aktif.
+- Pada penghapusan profile image, Storage dihapus terlebih dahulu. Jika penghapusan berhasil tetapi update database gagal, backend mencatat error dan mengembalikan HTTP 500 tanpa berpura-pura memulihkan file.
+- Pada penghapusan cover image secara terpisah, database diperbarui sebelum file dihapus dari Storage.
+- Pada penghapusan artikel, cover image dihapus terlebih dahulu dari Storage sebelum artikel dihapus dari database.
 
-Penghapusan file yang gagal dapat meninggalkan orphaned file di Storage dan perlu ditangani melalui proses cleanup jika diperlukan.
+Pada penggantian article cover, kegagalan menghapus gambar lama dicatat pada server log dan dapat meninggalkan orphaned file di Storage.
+
+Jika penghapusan cover image gagal saat proses penghapusan artikel, backend menghentikan proses dan mengembalikan HTTP 500. Artikel tetap tersimpan di database.
 
 ## 14. Database Access and RLS
 
@@ -628,7 +671,8 @@ Error upload juga ditangani secara khusus:
 - Multer error dikembalikan sebagai `400 Bad Request`.
 - File yang melebihi batas input 10 MB menghasilkan pesan `Image file must not exceed 10 MB`.
 - Format MIME type yang tidak didukung menghasilkan `400 Bad Request`.
-- Gambar yang tidak valid atau gagal diproses ditolak oleh image processing utility.
+- File gambar corrupt, format aktual tidak didukung, atau gambar gagal diproses menghasilkan `400 Bad Request`.
+- Kegagalan upload ke Supabase Storage dikembalikan sebagai `500 Internal Server Error`.
 
 Error server dengan status 500 atau lebih tidak mengekspos detail exception kepada client.
 
@@ -715,6 +759,7 @@ Jangan pernah membagikan atau meng-commit isi `.env`. Supabase Secret Key hanya 
 | Comment CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
 | Like                | Implemented           | Create, Duplicate Prevention, Delete, Count, dan Status berhasil diuji            |
 | Bookmark            | Implemented           | Create, Duplicate Prevention, Delete, List, Pagination, dan Status berhasil diuji |
+| User Profile API    | Implemented           | Own Profile, Update, Public Profile, dan Published Author Articles diuji          |
 | Profile Image       | Implemented           | Upload, Replace, Delete, dan Validation berhasil diuji                            |
 | Article Cover Image | Implemented           | Upload, Replace, Delete, Ownership, dan Validation berhasil diuji                 |
 | Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |

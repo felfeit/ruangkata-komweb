@@ -73,7 +73,10 @@ Response:
       "id": "uuid",
       "name": "Example User",
       "username": "example",
-      "email": "example@example.com"
+      "email": "example@example.com",
+      "bio": null,
+      "profileImageUrl": null,
+      "createdAt": "2026-11-14T10:00:00.000Z"
     },
     "accessToken": "..."
   }
@@ -81,6 +84,7 @@ Response:
 ```
 
 Refresh token dipasang pada cookie HttpOnly dan tidak dikembalikan sebagai field JSON.
+Field foto profil pada response auth selalu menggunakan `profileImageUrl`; nilainya `null` jika user belum mengunggah foto.
 
 Validasi:
 
@@ -95,7 +99,10 @@ Possible errors:
 | ------ | ----------------------------------- |
 | 400    | Input tidak valid                   |
 | 409    | Email atau username sudah digunakan |
+| 429    | Batas rate limit terlampaui         |
 | 500    | Internal server error               |
+
+Rate limit: 5 request per client IP per 1 jam. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/login`
 
@@ -114,15 +121,39 @@ Request:
 
 Success: `200 OK`.
 
-Response berisi data user dan access token. Refresh token dipasang melalui cookie HttpOnly.
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "user": {
+      "id": "uuid",
+      "name": "Example User",
+      "username": "example",
+      "email": "example@example.com",
+      "bio": null,
+      "profileImageUrl": null,
+      "createdAt": "2026-11-14T10:00:00.000Z"
+    },
+    "accessToken": "..."
+  }
+}
+```
+
+Refresh token dipasang melalui cookie HttpOnly dan tidak dikembalikan sebagai field JSON. `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
 
 Possible errors:
 
-| Status | Kondisi                |
-| ------ | ---------------------- |
-| 400    | Input tidak valid      |
-| 401    | Kredensial tidak valid |
-| 500    | Internal server error  |
+| Status | Kondisi                     |
+| ------ | --------------------------- |
+| 400    | Input tidak valid           |
+| 401    | Kredensial tidak valid      |
+| 429    | Batas rate limit terlampaui |
+| 500    | Internal server error       |
+
+Rate limit: 10 request per client IP per 15 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/refresh`
 
@@ -143,12 +174,17 @@ Ketika berhasil:
 - Cookie refresh token diperbarui.
 - Access token baru dikembalikan.
 
+Response berisi user dan access token dengan format yang sama seperti login; `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
+
 Possible errors:
 
 | Status | Kondisi                                                       |
 | ------ | ------------------------------------------------------------- |
 | 401    | Refresh token tidak ada, invalid, expired, atau sudah dicabut |
+| 429    | Batas rate limit terlampaui                                   |
 | 500    | Internal server error                                         |
+
+Rate limit: 60 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
 ### POST `/auth/logout`
 
@@ -163,6 +199,10 @@ Success: `200 OK`.
 Backend mencabut refresh token yang terkait dengan cookie jika tersedia dan menghapus cookie pada response.
 
 Endpoint ini dirancang agar tetap aman dipanggil ketika refresh cookie tidak tersedia.
+
+Rate limit: 30 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
+
+Semua endpoint authentication mengembalikan message `Too many requests. Please try again later.` saat rate limit terlampaui. Response menyertakan standard rate-limit headers dan header `Retry-After`; legacy `X-RateLimit-*` headers tidak dikirim. Batas dihitung per proses dengan in-memory store. Express `trust proxy` tidak diaktifkan secara default; deployment di belakang reverse proxy perlu mengatur proxy hop tepercaya secara eksplisit agar IP client diidentifikasi dengan benar.
 
 ## 3. Authentication Header
 
@@ -195,6 +235,7 @@ Query parameters:
 | `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
 | `search`  |       - | Pencarian berdasarkan judul artikel     |
 | `sort`    |  latest | Urutan artikel: latest atau popular     |
+| `topicId` |       - | Filter berdasarkan ID topic (UUID)      |
 
 Success: `200 OK`.
 
@@ -239,11 +280,15 @@ Business rules:
 - Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
 - Pencarian dilakukan berdasarkan judul artikel.
 - Pencarian tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
 - Parameter `search` maksimal 100 karakter.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Parameter `sort` hanya menerima `latest` atau `popular`.
+- Parameter `topicId`, jika diberikan, harus berupa UUID; format tidak valid menghasilkan `400 Bad Request`.
+- `topicId` memfilter artikel untuk kedua pilihan `sort`, `latest` maupun `popular`. Pagination `total` dan `totalPages` dihitung setelah filter topic dan pencarian diterapkan. Topic valid tanpa artikel menghasilkan `data: []` dengan `total: 0`.
 - `latest` mengurutkan artikel berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - `popular` mengurutkan artikel berdasarkan total likes, comments, dan bookmarks sepanjang waktu.
-- Jika skor popularitas sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- `popular` mengurutkan berdasarkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Response menyertakan informasi author dan topic.
 
 ### GET `/articles/featured`
@@ -347,10 +392,11 @@ Business rules:
 - Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
 - Trending dihitung berdasarkan total likes, comments, dan bookmarks dalam tujuh hari terakhir.
 - Interaksi dihitung berdasarkan `createdAt` masing-masing.
-- Artikel diurutkan berdasarkan total interaksi terbanyak.
-- Jika skor interaksi sama, artikel dengan `publishedAt` terbaru ditampilkan lebih dahulu.
+- Artikel diurutkan berdasarkan skor descending, `publishedAt` descending, `createdAt` descending, lalu `id` ascending.
 - Pencarian dilakukan berdasarkan judul artikel dan tidak membedakan huruf besar dan kecil.
+- Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
 - Parameter `search` maksimal 100 karakter.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Response menyertakan informasi author dan topic.
 
 ### GET `/articles/:articleId`
@@ -453,6 +499,7 @@ Business rules:
 - Artikel draft dan published dapat ditampilkan.
 - Parameter `status` hanya menerima `DRAFT` atau `PUBLISHED`.
 - Jika parameter `status` tidak diberikan, semua status artikel milik user dapat ditampilkan.
+- `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
 - Response menyertakan informasi topic, tetapi tidak menyertakan relasi author.
 - Artikel diurutkan berdasarkan `updatedAt` terbaru.
 
@@ -553,6 +600,9 @@ Response:
 
 Penghapusan artikel juga menghapus komentar, like, dan bookmark terkait melalui cascade database.
 
+- Jika artikel memiliki cover image, file dihapus dari Supabase Storage sebelum artikel dihapus dari database.
+- Jika penghapusan file dari Storage gagal, endpoint mengembalikan `500 Internal Server Error` dan artikel tetap tersimpan di database.
+
 ### POST `/articles/:articleId/cover-image`
 
 Mengunggah atau mengganti cover image artikel milik user.
@@ -603,12 +653,12 @@ Business rules:
 
 Possible errors:
 
-| Status | Kondisi                                                                                            |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| 400    | File tidak tersedia, format tidak didukung, atau gambar tidak dapat dikompresi hingga batas ukuran |
-| 401    | Access token tidak valid atau tidak tersedia                                                       |
-| 404    | Artikel tidak ditemukan atau bukan milik user                                                      |
-| 500    | Internal server error                                                                              |
+| Status | Kondisi                                                                                                                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| 400    | File tidak tersedia, format tidak didukung, gambar corrupt, atau gambar gagal diproses maupun dikompresi hingga batas ukuran |
+| 401    | Access token tidak valid atau tidak tersedia                                                                                 |
+| 404    | Artikel tidak ditemukan atau bukan milik user                                                                                |
+| 500    | Internal server error                                                                                                        |
 
 ### DELETE `/articles/:articleId/cover-image`
 
@@ -648,7 +698,39 @@ Possible errors:
 | 404    | Artikel tidak ditemukan, bukan milik user, atau cover image tidak tersedia |
 | 500    | Internal server error                                                      |
 
-## 5. Unified Search Endpoint
+## 5. Topic Endpoint
+
+### GET `/topics`
+
+Mengembalikan seluruh topic dan jumlah artikel yang telah dipublikasikan untuk setiap topic. Endpoint ini bersifat publik dan tidak memerlukan authentication.
+
+Urutan hasil berdasarkan `name` ascending, kemudian `id` ascending. Topic tanpa artikel tetap disertakan dengan `publishedArticleCount` bernilai `0`. Jumlah hanya mencakup artikel dengan status `PUBLISHED`. Endpoint ini tidak menggunakan pagination.
+
+Response sukses (`200 OK`):
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "topic-uuid",
+      "name": "Technology",
+      "slug": "technology",
+      "publishedArticleCount": 3
+    },
+    {
+      "id": "another-topic-uuid",
+      "name": "Writing",
+      "slug": "writing",
+      "publishedArticleCount": 0
+    }
+  ]
+}
+```
+
+Jika belum ada topic, endpoint mengembalikan `200 OK` dengan `data` berupa array kosong. Kegagalan internal mengikuti format error standar dengan status `500`.
+
+## 6. Unified Search Endpoint
 
 ### GET `/search`
 
@@ -719,7 +801,7 @@ GET /api/v1/search?q=programming
         "name": "John Doe",
         "username": "johndoe",
         "bio": "Software developer",
-        "profileImagePath": "profiles/user-uuid/image.webp"
+        "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp"
       }
     ]
   }
@@ -750,10 +832,112 @@ Query melebihi 100 karakter:
 
 - Pencarian artikel, topic, dan pengguna dijalankan secara paralel menggunakan `Promise.all()`.
 - Artikel draft tidak ditampilkan dalam hasil pencarian publik.
-- Data sensitif pengguna seperti email dan password hash tidak disertakan.
+- Data sensitif pengguna seperti email dan password hash tidak disertakan. Path Storage internal tidak dikembalikan; gambar profil diberikan sebagai `profileImageUrl`.
 - Endpoint belum menggunakan pagination; setiap kategori dibatasi maksimal 10 hasil.
 
-## 6. User Profile Image Endpoints
+## 7. User Profile and Image Endpoints
+
+### GET `/users/me`
+
+Mengambil profil akun pengguna yang sedang login.
+
+Access: Authenticated.
+
+Success: `200 OK`.
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user-uuid",
+    "name": "Example User",
+    "username": "example",
+    "email": "example@example.com",
+    "bio": "Software developer",
+    "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp",
+    "createdAt": "2026-11-14T10:00:00.000Z",
+    "updatedAt": "2026-11-14T10:00:00.000Z"
+  }
+}
+```
+
+Email hanya ditampilkan pada profil akun sendiri. Password hash, refresh token, dan storage path tidak disertakan.
+
+### PATCH `/users/me`
+
+Memperbarui sebagian profil akun pengguna yang sedang login.
+
+Access: Authenticated.
+
+Request:
+
+```json
+{
+  "name": "Example Writer",
+  "username": "example_writer",
+  "bio": "Software developer"
+}
+```
+
+Semua field bersifat opsional, tetapi minimal satu field harus dikirim. Hanya `name`, `username`, dan `bio` yang dapat diubah.
+
+Validation:
+
+- `name`: string 2-100 karakter setelah trim.
+- `username`: string 3-30 karakter; hanya lowercase letters, angka, dan underscore. Input dinormalisasi menjadi lowercase. Username `me` reserved untuk route profil sendiri.
+- `bio`: string maksimal 500 karakter atau `null`; string kosong setelah trim akan menghapus bio.
+- Field selain ketiga field tersebut ditolak. Email tidak dapat diubah melalui endpoint ini.
+
+Username yang telah digunakan mengembalikan `409 Conflict`. Input tidak valid mengembalikan `400 Bad Request`.
+
+Success: `200 OK` dengan response profil akun sendiri yang sama seperti `GET /users/me`, ditambah message `Profile updated successfully`.
+
+### GET `/users/:username`
+
+Mengambil profil penulis berdasarkan username. Endpoint publik dan dapat digunakan guest maupun pengguna yang login.
+
+Success: `200 OK`.
+
+Response hanya memuat informasi publik:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user-uuid",
+    "name": "Example Writer",
+    "username": "example_writer",
+    "bio": "Software developer",
+    "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image.webp",
+    "createdAt": "2026-11-14T10:00:00.000Z"
+  }
+}
+```
+
+Email, password hash, refresh token, dan `profileImagePath` tidak disertakan. User yang tidak ditemukan mengembalikan `404 Not Found`.
+
+### GET `/users/recommended`
+
+Mengambil maksimal lima penulis yang memiliki artikel berstatus `PUBLISHED`. Endpoint publik dan tidak memerlukan authentication.
+
+Penulis diurutkan berdasarkan jumlah artikel published terbanyak, kemudian tanggal artikel published terbaru, lalu user ID ascending sebagai tie-breaker stabil. Response menggunakan format profil publik yang sama seperti `GET /users/:username`; email, password hash, refresh token, dan `profileImagePath` tidak disertakan.
+
+Success: `200 OK` dengan `data` berupa array profil penulis. Jika belum ada penulis dengan artikel published, array kosong dikembalikan.
+
+### GET `/users/:username/articles`
+
+Mengambil artikel yang sudah dipublikasikan oleh penulis. Endpoint publik; artikel berstatus `DRAFT` tidak pernah disertakan.
+
+Query parameters menggunakan konvensi daftar artikel:
+
+| Parameter | Default | Keterangan                              |
+| --------- | ------: | --------------------------------------- |
+| `page`    |       1 | Nomor halaman                           |
+| `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
+
+Hasil diurutkan berdasarkan `publishedAt` terbaru, lalu `createdAt` terbaru. Response menggunakan `data` dan metadata `pagination` seperti `GET /articles`. Username penulis yang tidak ditemukan mengembalikan `404 Not Found`.
 
 ### POST `/users/me/profile-image`
 
@@ -780,7 +964,6 @@ Response:
     "id": "uuid",
     "name": "Example User",
     "username": "example",
-    "profileImagePath": "users/user-uuid/image-uuid.webp",
     "updatedAt": "2026-11-14T10:00:00.000Z",
     "profileImageUrl": "https://example.supabase.co/storage/v1/object/public/profile-images/users/user-uuid/image-uuid.webp",
     "imageSize": 250000
@@ -801,6 +984,7 @@ Business rules:
 - Gambar disimpan pada Supabase Storage bucket `profile-images`.
 - Database hanya menyimpan storage path, bukan public URL.
 - Ketika mengganti foto profil, gambar lama dihapus setelah gambar baru berhasil diunggah dan database berhasil diperbarui.
+- Jika penghapusan gambar lama gagal, gambar baru tetap aktif dan request tetap mengembalikan `200 OK`. Kegagalan cleanup dicatat pada server log dan gambar lama mungkin tertinggal di Storage.
 
 Possible errors:
 
@@ -837,8 +1021,10 @@ Business rules:
 
 - User harus login.
 - User ID berasal dari access token.
-- `profileImagePath` pada database diubah menjadi `null`.
 - File gambar dihapus dari Supabase Storage bucket `profile-images`.
+- Setelah penghapusan Storage berhasil, `profileImagePath` pada database diubah menjadi `null`.
+- Jika penghapusan Storage gagal, endpoint mengembalikan `500 Internal Server Error` dan path database tetap tidak berubah.
+- Jika penghapusan Storage berhasil tetapi update database gagal, endpoint mencatat error dan mengembalikan `500 Internal Server Error`. Referensi database dapat menunjuk file yang sudah tidak ada; file yang telah terhapus tidak dapat di-rollback.
 
 Possible errors:
 
@@ -848,7 +1034,7 @@ Possible errors:
 | 404    | User atau foto profil tidak ditemukan        |
 | 500    | Internal server error                        |
 
-## 7. Comment Endpoints
+## 8. Comment Endpoints
 
 ### POST `/comments/articles/:articleId`
 
@@ -1069,7 +1255,7 @@ Possible errors:
 | 404    | Komentar tidak ditemukan atau bukan milik user |
 | 500    | Internal server error                          |
 
-## 8. Like Endpoints
+## 9. Like Endpoints
 
 ### POST `/likes/articles/:articleId`
 
@@ -1228,7 +1414,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 9. Bookmark Endpoints
+## 10. Bookmark Endpoints
 
 ### POST `/bookmarks/articles/:articleId`
 
@@ -1367,15 +1553,16 @@ Business rules:
 - User hanya dapat melihat bookmark miliknya sendiri.
 - Hanya artikel berstatus `PUBLISHED` yang ditampilkan.
 - Daftar bookmark diurutkan berdasarkan `createdAt DESC`.
-- Pagination menggunakan default page 1 dan limit 10.
-- Maksimal limit adalah 50.
+- Jika `page` atau `limit` tidak diberikan, nilainya default ke 1 dan 10.
+- `page` dan `limit` harus berupa positive safe integer; nilai nol, negatif, non-numerik, desimal, atau di luar rentang safe integer ditolak.
+- Maksimal `limit` adalah 50. Tidak ada batas maksimum `page`, tetapi offset `(page - 1) * limit` harus tetap safe integer.
 - Data artikel mencakup informasi author dan topic.
 
 Possible errors:
 
 | Status | Kondisi                                      |
 | ------ | -------------------------------------------- |
-| 400    | Parameter pagination tidak valid             |
+| 400    | Parameter pagination tidak valid atau offset tidak safe integer |
 | 401    | Access token tidak valid atau tidak tersedia |
 | 500    | Internal server error                        |
 
@@ -1417,7 +1604,7 @@ Possible errors:
 | 404    | Artikel tidak ditemukan atau belum dipublikasikan |
 | 500    | Internal server error                             |
 
-## 10. Error Response Convention
+## 11. Error Response Convention
 
 Format error umum:
 
@@ -1439,11 +1626,14 @@ HTTP status code yang digunakan:
 | 403    | Akses ditolak karena aturan bisnis atau permission |
 | 404    | Resource tidak ditemukan atau bukan milik user     |
 | 409    | Konflik data, misalnya unique constraint           |
+| 429    | Request melebihi rate limit                        |
 | 500    | Internal server error                              |
+
+Parameter route bertipe UUID (`:articleId` selain endpoint `GET /articles/:articleId` yang juga menerima slug, serta `:commentId`) yang formatnya tidak valid mengembalikan `400 Bad Request`.
 
 Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, atau informasi internal lainnya pada production.
 
-## 11. Current API Implementation Status
+## 12. Current API Implementation Status
 
 | Module   | Endpoint                        | Status      |
 | -------- | ------------------------------- | ----------- |
@@ -1462,7 +1652,12 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Article  | Delete Article                  | Implemented |
 | Article  | Upload Article Cover Image      | Implemented |
 | Article  | Delete Article Cover Image      | Implemented |
+| Topic    | List Topics                     | Implemented |
 | Search   | Unified Search                  | Implemented |
+| User     | Get My Profile                  | Implemented |
+| User     | Update My Profile               | Implemented |
+| User     | Get Public Profile              | Implemented |
+| User     | Get Published Author Articles   | Implemented |
 | Comment  | Create Comment                  | Implemented |
 | Comment  | Get Comments                    | Implemented |
 | Comment  | Update Comment                  | Implemented |
@@ -1480,7 +1675,7 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 
 Status `Implemented` menunjukkan endpoint sudah dibuat dalam kode backend. Status tersebut belum berarti seluruh test case telah dijalankan dan dinyatakan lulus.
 
-## 12. API Testing Notes
+## 13. API Testing Notes
 
 Pengujian API dilakukan menggunakan Postman atau Thunder Client sebelum frontend melakukan integrasi.
 
@@ -1504,9 +1699,11 @@ Pengujian yang telah berhasil diselesaikan:
 - Comment CRUD: Create, Read, Update, dan Delete.
 - Like: Create Like, Duplicate Like Prevention, Delete Like, Get Like Count, dan Get Like Status.
 - Bookmark: Create Bookmark, Duplicate Bookmark Prevention, Delete Bookmark, Get My Bookmarks, Pagination, Get Bookmark Status, dan User Data Isolation.
+- User Profile: Get My Profile, Update My Profile, Validation, Duplicate Username, Public Profile Privacy, Public Published Articles, Pagination, dan Storage Failure Handling.
 - User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
 - Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
 - Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.
+- Topics: Public Access, Published Article Count, Topic Without Articles, Stable Ordering, Empty Result, dan Prisma Error Handling.
 - Homepage Articles: Get Featured Article, Get Latest Articles, Get Popular Articles, Get Trending Articles, Invalid Sort Parameter Validation, dan Pagination.
 
 Hasil pengujian aktual dicatat berdasarkan endpoint dan skenario yang telah dijalankan.

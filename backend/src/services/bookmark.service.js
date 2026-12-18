@@ -6,6 +6,19 @@ function createError(message, statusCode = 400) {
   return error;
 }
 
+function parsePaginationInteger(value, defaultValue) {
+  const input = value ?? defaultValue;
+
+  if (
+    (typeof input !== "string" && typeof input !== "number") ||
+    (typeof input === "string" && !/^\d+$/.test(input))
+  ) {
+    return Number.NaN;
+  }
+
+  return Number(input);
+}
+
 // Memastikan artikel tersedia dan sudah dipublikasikan
 async function validatePublishedArticle(articleId) {
   const article = await prisma.article.findFirst({
@@ -65,12 +78,12 @@ async function deleteBookmark(userId, articleId) {
 
 // Mengambil daftar bookmark milik pengguna
 async function getMyBookmarks(userId, query = {}) {
-  const page = Number(query.page) || 1;
-  const limit = Number(query.limit) || 10;
+  const page = parsePaginationInteger(query.page, 1);
+  const limit = parsePaginationInteger(query.limit, 10);
 
   if (
-    !Number.isInteger(page) ||
-    !Number.isInteger(limit) ||
+    !Number.isSafeInteger(page) ||
+    !Number.isSafeInteger(limit) ||
     page < 1 ||
     limit < 1 ||
     limit > 50
@@ -79,6 +92,10 @@ async function getMyBookmarks(userId, query = {}) {
   }
 
   const skip = (page - 1) * limit;
+
+  if (!Number.isSafeInteger(skip)) {
+    throw createError("Invalid pagination parameters");
+  }
 
   const [bookmarks, total] = await prisma.$transaction([
     prisma.bookmark.findMany({
