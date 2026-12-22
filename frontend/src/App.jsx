@@ -1,122 +1,47 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./features/auth/AuthContext";
+import { Header } from "./components/ui";
+import HomePage from "./pages/HomePage";
+import AuthPage from "./pages/AuthPage";
+import ArticlePage from "./pages/ArticlePage";
+import MyArticlesPage from "./pages/MyArticlesPage";
+import BookmarksPage from "./pages/BookmarksPage";
+import SearchPage from "./pages/SearchPage";
+import UserPage from "./pages/UserPage";
+import ExplorePage from "./pages/ExplorePage";
+import EditProfilePage from "./pages/EditProfilePage";
+// Editor berat (MDXEditor), dimuat hanya saat halaman Menulis dibuka.
+const EditorPage = lazy(() => import("./pages/EditorPage"));
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Private({ children }) {
+  const { user, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <main className="wrap"><p className="empty">Memuat…</p></main>;
+  return user ? children : <Navigate to="/masuk" state={{ from: loc.pathname }} replace />;
 }
 
-export default App
+export default function App() {
+  return (
+    <AuthProvider>
+      <Header />
+      <Suspense fallback={<main className="wrap"><p className="empty">Memuat editor…</p></main>}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/masuk" element={<AuthPage mode="login" />} />
+          <Route path="/daftar" element={<AuthPage mode="register" />} />
+          <Route path="/artikel/:slug" element={<ArticlePage />} />
+          <Route path="/tulis" element={<Private><EditorPage /></Private>} />
+          <Route path="/tulis/:id" element={<Private><EditorPage /></Private>} />
+          <Route path="/saya" element={<Private><MyArticlesPage /></Private>} />
+          <Route path="/cari" element={<SearchPage />} />
+          <Route path="/jelajah" element={<ExplorePage />} />
+          <Route path="/profil/edit" element={<Private><EditProfilePage /></Private>} />
+          <Route path="/u/:username" element={<UserPage />} />
+          <Route path="/disimpan" element={<Private><BookmarksPage /></Private>} />
+          <Route path="*" element={<main className="wrap read"><p className="empty">Halaman tidak ditemukan.</p></main>} />
+        </Routes>
+      </Suspense>
+    </AuthProvider>
+  );
+}
