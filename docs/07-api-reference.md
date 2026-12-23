@@ -16,7 +16,28 @@ Authentication menggunakan:
 Authorization: Bearer <access_token>
 ```
 
-Refresh token dikirim melalui cookie HttpOnly dan tidak digunakan sebagai Bearer token pada request API biasa.
+Refresh token dikirim melalui cookie HttpOnly host-only bernama `refreshToken` (`Path=/api/v1/auth`, `Max-Age` 14 hari; `SameSite=Lax`, `Secure=false` pada development/test; `SameSite=None`, `Secure=true` pada production) dan tidak digunakan sebagai Bearer token pada request API biasa.
+
+### Health Check Endpoint
+
+### GET `/health` *(di luar prefix `/api/v1`)*
+
+Endpoint liveness ringan untuk monitoring server (mis. Render Web Service). Tidak memerlukan authentication, tidak menjalankan query database, dan tidak mengekspos environment atau secret.
+
+Success: `200 OK`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "ok"
+  }
+}
+```
+
+### CORS dan Credentials
+
+Backend mengizinkan request lintas-origin hanya dari origin yang dikonfigurasi pada `CLIENT_URL` dengan `credentials: true` agar cookie `refreshToken` dapat dikirim oleh browser. Request tanpa header `Origin` (misalnya dari server atau API client) juga diizinkan.
 
 ### Response Convention
 
@@ -67,7 +88,7 @@ Response:
 ```json
 {
   "success": true,
-  "message": "User registered successfully",
+  "message": "Registration successful",
   "data": {
     "user": {
       "id": "uuid",
@@ -174,13 +195,14 @@ Ketika berhasil:
 - Cookie refresh token diperbarui.
 - Access token baru dikembalikan.
 
-Response berisi user dan access token dengan format yang sama seperti login; `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
+Response berisi `message: "Token refreshed successfully"` serta `data.user` dan `data.accessToken` dengan format yang sama seperti login; `profileImageUrl` bernilai `null` jika user belum mengunggah foto.
 
 Possible errors:
 
 | Status | Kondisi                                                       |
 | ------ | ------------------------------------------------------------- |
 | 401    | Refresh token tidak ada, invalid, expired, atau sudah dicabut |
+| 403    | Header `Origin`/`Referer` tidak cocok dengan `CLIENT_URL` atau hilang di production (`Invalid request origin`) |
 | 429    | Batas rate limit terlampaui                                   |
 | 500    | Internal server error                                         |
 
@@ -194,15 +216,15 @@ Access: Refresh cookie optional.
 
 Request body tidak diperlukan.
 
-Success: `200 OK`.
+Success: `200 OK` dengan `{ "success": true, "message": "Logout successful" }`.
 
 Backend mencabut refresh token yang terkait dengan cookie jika tersedia dan menghapus cookie pada response.
 
-Endpoint ini dirancang agar tetap aman dipanggil ketika refresh cookie tidak tersedia.
+Endpoint ini dirancang agar tetap aman dipanggil ketika refresh cookie tidak tersedia. Request dengan `Origin`/`Referer` yang tidak cocok dengan `CLIENT_URL` (atau tanpa `Origin`/`Referer` di production) ditolak dengan `403 Forbidden` (`Invalid request origin`) oleh `csrfOrigin.middleware.js`.
 
 Rate limit: 30 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 
-Semua endpoint authentication mengembalikan message `Too many requests. Please try again later.` saat rate limit terlampaui. Response menyertakan standard rate-limit headers dan header `Retry-After`; legacy `X-RateLimit-*` headers tidak dikirim. Batas dihitung per proses dengan in-memory store. Express `trust proxy` tidak diaktifkan secara default; deployment di belakang reverse proxy perlu mengatur proxy hop tepercaya secara eksplisit agar IP client diidentifikasi dengan benar.
+Semua endpoint authentication mengembalikan message `Too many requests. Please try again later.` saat rate limit terlampaui. Response menyertakan standard rate-limit headers dan header `Retry-After`; legacy `X-RateLimit-*` headers tidak dikirim. Batas dihitung per proses dengan in-memory store. Pada `NODE_ENV=production`, Express mengaktifkan `app.set("trust proxy", 1)` untuk 1 hop reverse proxy Render agar IP client diidentifikasi dengan benar.
 
 ## 3. Authentication Header
 
@@ -253,7 +275,9 @@ Response:
       "subtitle": "An introduction to the topic",
       "slug": "example-article",
       "contentMarkdown": "# Hello World",
-      "coverImagePath": null,
+      "coverImageUrl": null,
+      "likeCount": 4,
+      "commentCount": 2,
       "status": "PUBLISHED",
       "publishedAt": "2026-11-08T10:00:00.000Z",
       "createdAt": "2026-11-08T09:00:00.000Z",
@@ -278,6 +302,7 @@ Response:
 Business rules:
 
 - Hanya artikel dengan status `PUBLISHED` yang ditampilkan.
+- Field internal `coverImagePath` dihilangkan dan diganti dengan `coverImageUrl` (`string` URL publik atau `null`), disertai `likeCount` dan `commentCount`.
 - Pencarian dilakukan berdasarkan judul artikel.
 - Pencarian tidak membedakan huruf besar dan kecil.
 - Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
@@ -312,7 +337,9 @@ Response:
     "subtitle": "An introduction to the topic",
     "slug": "example-article",
     "contentMarkdown": "# Hello World",
-    "coverImagePath": null,
+    "coverImageUrl": null,
+    "likeCount": 4,
+    "commentCount": 2,
     "status": "PUBLISHED",
     "publishedAt": "2026-11-08T10:00:00.000Z",
     "createdAt": "2026-11-08T09:00:00.000Z",
@@ -320,7 +347,9 @@ Response:
     "author": {
       "id": "uuid",
       "name": "Example User",
-      "username": "example"
+      "username": "example",
+      "bio": "Software engineer",
+      "profileImageUrl": null
     },
     "topic": null
   }
@@ -333,7 +362,7 @@ Business rules:
 - Featured article dipilih berdasarkan `publishedAt` terbaru, kemudian `createdAt` terbaru.
 - Hanya satu artikel yang dikembalikan.
 - Jika belum ada artikel published, `data` bernilai `null`.
-- Response menyertakan informasi author dan topic.
+- Response menyertakan `coverImageUrl`, `likeCount`, `commentCount`, informasi `topic`, serta `author` lengkap (`id`, `name`, `username`, `bio`, `profileImageUrl`).
 
 ### GET `/articles/trending`
 
@@ -365,7 +394,9 @@ Response:
       "subtitle": "An introduction to the topic",
       "slug": "example-article",
       "contentMarkdown": "# Hello World",
-      "coverImagePath": null,
+      "coverImageUrl": null,
+      "likeCount": 4,
+      "commentCount": 2,
       "status": "PUBLISHED",
       "publishedAt": "2026-11-08T10:00:00.000Z",
       "createdAt": "2026-11-08T09:00:00.000Z",
@@ -397,7 +428,7 @@ Business rules:
 - Karakter `%`, `_`, dan `\` pada parameter `search` dicari sebagai karakter literal.
 - Parameter `search` maksimal 100 karakter.
 - `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
-- Response menyertakan informasi author dan topic.
+- Response menyertakan `coverImageUrl`, `likeCount`, `commentCount`, informasi `author`, dan `topic`.
 
 ### GET `/articles/:articleId`
 
@@ -420,7 +451,9 @@ Response:
     "subtitle": "An introduction to the topic",
     "slug": "example-article",
     "contentMarkdown": "# Hello World",
-    "coverImagePath": null,
+    "coverImageUrl": null,
+    "likeCount": 4,
+    "commentCount": 2,
     "status": "PUBLISHED",
     "publishedAt": "2026-11-08T10:00:00.000Z",
     "createdAt": "2026-11-08T09:00:00.000Z",
@@ -428,7 +461,9 @@ Response:
     "author": {
       "id": "uuid",
       "name": "Example User",
-      "username": "example"
+      "username": "example",
+      "bio": "Software engineer",
+      "profileImageUrl": null
     },
     "topic": null
   }
@@ -439,7 +474,7 @@ Business rules:
 
 - Artikel dapat dicari menggunakan slug atau UUID.
 - Hanya artikel dengan status `PUBLISHED` yang dapat diakses.
-- Response menyertakan informasi author dan topic.
+- Response menyertakan `coverImageUrl`, `likeCount`, `commentCount`, informasi `topic`, serta `author` lengkap (`id`, `name`, `username`, `bio`, `profileImageUrl`).
 - Subtitle dapat bernilai `null` jika artikel tidak memiliki subtitle.
 
 Possible errors:
@@ -476,7 +511,9 @@ Response:
       "subtitle": "An introduction to the topic",
       "slug": "example-article",
       "contentMarkdown": "# Hello World",
-      "coverImagePath": null,
+      "coverImageUrl": null,
+      "likeCount": 0,
+      "commentCount": 0,
       "status": "DRAFT",
       "publishedAt": null,
       "createdAt": "2026-11-08T09:00:00.000Z",
@@ -500,7 +537,7 @@ Business rules:
 - Parameter `status` hanya menerima `DRAFT` atau `PUBLISHED`.
 - Jika parameter `status` tidak diberikan, semua status artikel milik user dapat ditampilkan.
 - `page` dan `limit` harus berupa positive safe integer, limit maksimal 50, dan offset hasil perhitungan harus safe integer; nilai invalid menghasilkan `400 Bad Request`.
-- Response menyertakan informasi topic, tetapi tidak menyertakan relasi author.
+- Response menyertakan `coverImageUrl`, `likeCount`, `commentCount`, dan informasi `topic`, tetapi tidak menyertakan relasi `author`.
 - Artikel diurutkan berdasarkan `updatedAt` terbaru.
 
 ### POST `/articles`
@@ -832,7 +869,7 @@ Query melebihi 100 karakter:
 
 - Pencarian artikel, topic, dan pengguna dijalankan secara paralel menggunakan `Promise.all()`.
 - Artikel draft tidak ditampilkan dalam hasil pencarian publik.
-- Data sensitif pengguna seperti email dan password hash tidak disertakan. Path Storage internal tidak dikembalikan; gambar profil diberikan sebagai `profileImageUrl`.
+- Data sensitif pengguna seperti email dan password hash tidak disertakan. Pada hasil `users`, gambar profil diberikan sebagai `profileImageUrl` (tanpa `profileImagePath`). Khusus hasil `articles` pada `/search`, implementasi saat ini masih mengembalikan `coverImagePath` secara langsung (belum dikonversi ke `coverImageUrl`).
 - Endpoint belum menggunakan pagination; setiap kategori dibatasi maksimal 10 hasil.
 
 ## 7. User Profile and Image Endpoints
@@ -937,7 +974,7 @@ Query parameters menggunakan konvensi daftar artikel:
 | `page`    |       1 | Nomor halaman                           |
 | `limit`   |      10 | Jumlah artikel per halaman, maksimal 50 |
 
-Hasil diurutkan berdasarkan `publishedAt` terbaru, lalu `createdAt` terbaru. Response menggunakan `data` dan metadata `pagination` seperti `GET /articles`. Username penulis yang tidak ditemukan mengembalikan `404 Not Found`.
+Hasil diurutkan berdasarkan `publishedAt` terbaru, lalu `createdAt` terbaru, lalu `id` ascending. Response menggunakan `data` dan metadata `pagination` (`page`, `limit`, `total`, `totalPages`). Catatan implementasi saat ini: item artikel pada endpoint ini mengembalikan field Prisma artikel (`author` dan `topic`) secara langsung tanpa transformasi `coverImageUrl`/`likeCount`/`commentCount`. Username penulis yang tidak ditemukan mengembalikan `404 Not Found`.
 
 ### POST `/users/me/profile-image`
 
@@ -1527,8 +1564,19 @@ Response:
       "createdAt": "2026-11-13T10:00:00.000Z",
       "article": {
         "id": "uuid",
+        "userId": "uuid",
+        "topicId": null,
         "title": "Example Article",
+        "subtitle": "An introduction to the topic",
         "slug": "example-article",
+        "contentMarkdown": "# Hello World",
+        "coverImageUrl": null,
+        "likeCount": 4,
+        "commentCount": 2,
+        "status": "PUBLISHED",
+        "publishedAt": "2026-11-08T10:00:00.000Z",
+        "createdAt": "2026-11-08T09:00:00.000Z",
+        "updatedAt": "2026-11-08T10:00:00.000Z",
         "author": {
           "id": "uuid",
           "name": "Example User",
@@ -1556,15 +1604,15 @@ Business rules:
 - Jika `page` atau `limit` tidak diberikan, nilainya default ke 1 dan 10.
 - `page` dan `limit` harus berupa positive safe integer; nilai nol, negatif, non-numerik, desimal, atau di luar rentang safe integer ditolak.
 - Maksimal `limit` adalah 50. Tidak ada batas maksimum `page`, tetapi offset `(page - 1) * limit` harus tetap safe integer.
-- Data artikel mencakup informasi author dan topic.
+- Data `article` pada setiap bookmark menyertakan `coverImageUrl`, `likeCount`, `commentCount`, `author`, dan `topic` (field `coverImagePath` dihilangkan).
 
 Possible errors:
 
-| Status | Kondisi                                      |
-| ------ | -------------------------------------------- |
+| Status | Kondisi                                                         |
+| ------ | --------------------------------------------------------------- |
 | 400    | Parameter pagination tidak valid atau offset tidak safe integer |
-| 401    | Access token tidak valid atau tidak tersedia |
-| 500    | Internal server error                        |
+| 401    | Access token tidak valid atau tidak tersedia                    |
+| 500    | Internal server error                                           |
 
 ### GET `/bookmarks/articles/:articleId`
 
@@ -1637,6 +1685,7 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 
 | Module   | Endpoint                        | Status      |
 | -------- | ------------------------------- | ----------- |
+| System   | Health Check (`GET /health`)    | Implemented |
 | Auth     | Register                        | Implemented |
 | Auth     | Login                           | Implemented |
 | Auth     | Refresh                         | Implemented |
@@ -1656,6 +1705,7 @@ Backend tidak boleh mengekspos stack trace, detail SQL, secret, password hash, a
 | Search   | Unified Search                  | Implemented |
 | User     | Get My Profile                  | Implemented |
 | User     | Update My Profile               | Implemented |
+| User     | Get Recommended Authors         | Implemented |
 | User     | Get Public Profile              | Implemented |
 | User     | Get Published Author Articles   | Implemented |
 | Comment  | Create Comment                  | Implemented |
@@ -1677,33 +1727,40 @@ Status `Implemented` menunjukkan endpoint sudah dibuat dalam kode backend. Statu
 
 ## 13. API Testing Notes
 
-Pengujian API dilakukan menggunakan Postman atau Thunder Client sebelum frontend melakukan integrasi.
+Pengujian backend API terdiri dari dua jenis: **automated test suite** (Node.js test runner) dan **pengujian manual / integrasi HTTP** (Postman, Thunder Client, atau browser).
 
-Pengujian mencakup:
+### Automated Backend Tests
+
+- **Lokasi file test:** `backend/tests/*.test.js` (11 file test).
+- **Perintah menjalankan:**
+
+```bash
+cd backend && npm test
+```
+
+- **Jumlah test terverifikasi:** **79 test cases** dalam **15 suites** (menggunakan `node --test tests/*.test.js` dengan mock Prisma/Storage/auth sesuai cakupan masing-masing file):
+  - `article.delete.test.js` — penghapusan artikel, cleanup Storage, proteksi ownership, path traversal.
+  - `article.ranking.test.js` — pagination, popular ranking, trending 7 hari, filter `topicId`, wildcard escaping, dan formatter `coverImageUrl`/`likeCount`/`commentCount`.
+  - `auth.profile-image.test.js` — field `profileImageUrl` pada register, login, dan refresh.
+  - `auth.rate-limit.test.js` — batas rate limit independen per endpoint auth dan response `429`.
+  - `bookmark.pagination.test.js` — pagination `GET /bookmarks/my` dan validasi parameter.
+  - `image.validation.test.js` — validasi buffer, kompresi Sharp ke WebP, dan penanganan error upload.
+  - `production.readiness.test.js` — `GET /health`, validasi CSRF Origin (`verifyTrustedOrigin`), dan flag refresh cookie dev vs production.
+  - `recommended-authors.test.js` — `GET /users/recommended` (maks 5 penulis, urutan stabil, kasus kosong).
+  - `topics.api.test.js` — `GET /topics`, `publishedArticleCount`, urutan stabil, dan error forwarding.
+  - `user.profile.test.js` — `/users/me`, `PATCH /users/me`, validasi & normalisasi username, profil publik, artikel penulis, hasil search `profileImageUrl`, serta upload/replace/delete foto profil.
+  - `uuid.validation.test.js` — validasi UUID pada route parameter lintas modul (`articles`, `comments`, `likes`, `bookmarks`).
+
+_(Catatan: automated test suite belum mencakup seluruh skenario end-to-end seperti alur penuh CRUD komentar/like terhadap database nyata; skenario tersebut tetap diverifikasi melalui pengujian manual/integrasi HTTP.)_
+
+### Manual & Integration API Testing
+
+Pengujian manual dan integrasi live (melalui Postman, Thunder Client, atau Vite proxy) mencakup:
 
 - Validasi request body dan query parameters.
-- Authentication dan token expiration.
+- Authentication, refresh token rotation, dan reuse detection.
 - Authorization dan ownership.
-- Resource not found.
-- Pagination dan sorting.
-- Business rules setiap fitur.
-- Konsistensi HTTP status code dan response.
-- Error handling.
-
-### Completed Test Results
-
-Pengujian yang telah berhasil diselesaikan:
-
-- Authentication: Register, Login, Refresh Token Rotation, dan Logout.
-- Article CRUD: Create, Read, Update, dan Delete.
-- Comment CRUD: Create, Read, Update, dan Delete.
-- Like: Create Like, Duplicate Like Prevention, Delete Like, Get Like Count, dan Get Like Status.
-- Bookmark: Create Bookmark, Duplicate Bookmark Prevention, Delete Bookmark, Get My Bookmarks, Pagination, Get Bookmark Status, dan User Data Isolation.
-- User Profile: Get My Profile, Update My Profile, Validation, Duplicate Username, Public Profile Privacy, Public Published Articles, Pagination, dan Storage Failure Handling.
-- User Profile Image: Upload Profile Image, Replace Profile Image, Delete Profile Image, dan Image Validation.
-- Article Cover Image: Upload Cover Image, Replace Cover Image, Delete Cover Image, Ownership Validation, dan Image Validation.
-- Unified Search: Article Search, Topic Search, User Search, Empty Query Validation, Maximum Query Length Validation, dan Draft Article Exclusion.
-- Topics: Public Access, Published Article Count, Topic Without Articles, Stable Ordering, Empty Result, dan Prisma Error Handling.
-- Homepage Articles: Get Featured Article, Get Latest Articles, Get Popular Articles, Get Trending Articles, Invalid Sort Parameter Validation, dan Pagination.
-
-Hasil pengujian aktual dicatat berdasarkan endpoint dan skenario yang telah dijalankan.
+- Resource not found (`404`) dan konflik duplikat (`409`).
+- Pagination, sorting, filter topik, dan unified search.
+- Upload, penggantian, dan penghapusan gambar terhadap Supabase Storage aktual.
+- Konsistensi HTTP status code (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, `500`; backend tidak menggunakan `422`).

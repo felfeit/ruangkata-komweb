@@ -4,16 +4,16 @@
 
 Backend menggunakan:
 
-- Node.js
-- Express.js 5
+- Node.js (CommonJS)
+- Express.js 5 (`express`, `cors`, `cookie-parser`, `express-rate-limit`)
 - Prisma ORM 6.19.3
 - PostgreSQL (Supabase)
-- JSON Web Token (JWT)
-- bcryptjs untuk password hashing
-- Supabase JavaScript Client
-- Supabase Storage untuk penyimpanan gambar
-- Multer untuk menerima file upload
-- Sharp untuk pemrosesan gambar
+- JSON Web Token (`jsonwebtoken`)
+- `bcryptjs` untuk password hashing
+- Supabase JavaScript Client (`@supabase/supabase-js`)
+- Supabase Storage untuk penyimpanan gambar (`article-images` dan `profile-images`)
+- `multer` untuk menerima file upload (memory storage)
+- `sharp` untuk validasi, resize, dan konversi gambar ke WebP
 
 Backend bertanggung jawab atas:
 
@@ -35,63 +35,132 @@ Frontend hanya berkomunikasi dengan Express REST API. Akses database dan Supabas
 backend/
 ├── prisma/
 │   ├── migrations/
-│   └── schema.prisma
+│   ├── schema.prisma
+│   └── seed.js
 ├── src/
 │   ├── config/
 │   │   ├── prisma.js
 │   │   └── supabase.js
 │   ├── controllers/
-│   │   ├── auth.controller.js
-│   │   ├── user.controller.js
 │   │   ├── article.controller.js
+│   │   ├── auth.controller.js
+│   │   ├── bookmark.controller.js
 │   │   ├── comment.controller.js
 │   │   ├── like.controller.js
-│   │   └── bookmark.controller.js
+│   │   ├── search.controller.js
+│   │   ├── topics.controller.js
+│   │   └── user.controller.js
 │   ├── middlewares/
 │   │   ├── auth.middleware.js
 │   │   ├── authRateLimit.middleware.js
+│   │   ├── csrfOrigin.middleware.js
 │   │   ├── ownership.middleware.js
-│   │   └── upload.middleware.js
+│   │   ├── upload.middleware.js
+│   │   └── validateUuid.middleware.js
+│   ├── modules/
+│   │   ├── articles/
+│   │   │   ├── article.formatter.js
+│   │   │   ├── article.media.service.js
+│   │   │   ├── article.query.js
+│   │   │   ├── article.read.service.js
+│   │   │   └── article.validation.js
+│   │   ├── auth/
+│   │   │   ├── auth.formatter.js
+│   │   │   └── auth.validation.js
+│   │   ├── bookmarks/
+│   │   │   └── bookmark.formatter.js
+│   │   ├── comments/
+│   │   │   └── comment.validation.js
+│   │   └── users/
+│   │       ├── user.formatter.js
+│   │       ├── user.media.service.js
+│   │       └── user.validation.js
 │   ├── routes/
-│   │   ├── auth.routes.js
-│   │   ├── user.routes.js
 │   │   ├── article.routes.js
+│   │   ├── auth.routes.js
+│   │   ├── bookmark.routes.js
 │   │   ├── comment.routes.js
 │   │   ├── like.routes.js
-│   │   └── bookmark.routes.js
+│   │   ├── search.routes.js
+│   │   ├── topics.routes.js
+│   │   └── user.routes.js
 │   ├── services/
-│   │   ├── auth.service.js
-│   │   ├── user.service.js
 │   │   ├── article.service.js
+│   │   ├── auth.service.js
+│   │   ├── bookmark.service.js
 │   │   ├── comment.service.js
 │   │   ├── like.service.js
-│   │   ├── bookmark.service.js
-│   │   └── storage.service.js
+│   │   ├── search.service.js
+│   │   ├── storage.service.js
+│   │   ├── topics.service.js
+│   │   └── user.service.js
 │   ├── utils/
-│   │   ├── token.util.js
-│   │   └── image.util.js
+│   │   ├── httpError.util.js
+│   │   ├── image.util.js
+│   │   ├── pagination.util.js
+│   │   └── token.util.js
 │   ├── app.js
 │   └── server.js
+├── tests/
+│   ├── article.delete.test.js
+│   ├── article.ranking.test.js
+│   ├── auth.profile-image.test.js
+│   ├── auth.rate-limit.test.js
+│   ├── bookmark.pagination.test.js
+│   ├── image.validation.test.js
+│   ├── production.readiness.test.js
+│   ├── recommended-authors.test.js
+│   ├── topics.api.test.js
+│   ├── user.profile.test.js
+│   └── uuid.validation.test.js
 ├── .env
 ├── .env.example
 ├── package.json
 └── prisma.config.ts
 ```
 
-Struktur dapat berkembang ketika fitur baru ditambahkan.
+### Peran Modul Domain (`src/modules/`) dan Helper Bersama (`src/utils/`)
 
-## 3. Layer Responsibilities
+| File                                                                             | Peran                                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules/articles/article.formatter.js`                                          | Proyeksi select Prisma (`ARTICLE_*_SELECT`) dan `formatPublishedArticle()` untuk membentuk `coverImageUrl`, `likeCount`, `commentCount`, serta `author.profileImageUrl` |
+| `modules/articles/article.validation.js`                                         | `slugify`, `validateCreateArticleInput`, `validateUpdateArticleInput`, dan `validateSearchQuery`                                                                        |
+| `modules/articles/article.query.js`                                              | `generateUniqueSlug` dan query SQL mentah `getRankedPublishedArticles` untuk ranking `popular` dan `trending` 7 hari                                                    |
+| `modules/articles/article.read.service.js`                                       | Query baca artikel publik, artikel per username, detail artikel, artikel saya, featured, dan trending                                                                   |
+| `modules/articles/article.media.service.js`                                      | Upload, penggantian, dan penghapusan cover image artikel (`updateCoverImage`, `deleteCoverImage`)                                                                       |
+| `modules/auth/auth.validation.js` & `auth.formatter.js`                          | Validasi input register/login dan formatting payload user aman (`formatUser`)                                                                                           |
+| `modules/bookmarks/bookmark.formatter.js`                                        | Formatting artikel di dalam daftar bookmark (`coverImageUrl`, `likeCount`, `commentCount`)                                                                              |
+| `modules/comments/comment.validation.js`                                         | Validasi isi komentar (`validateCommentContent`)                                                                                                                        |
+| `modules/users/user.validation.js`, `user.formatter.js`, `user.media.service.js` | Validasi update profil, proyeksi & formatter profil publik/privat, serta upload/hapus foto profil                                                                       |
+| `utils/httpError.util.js`                                                        | Helper bersama `createError(message, statusCode)` agar seluruh service konsisten melempar HTTP error                                                                    |
+| `utils/pagination.util.js`                                                       | Helper bersama `parsePaginationInteger`, `parsePagination`, `escapeLikePattern`, dan `buildPaginationMeta`                                                              |
 
-Backend menggunakan pemisahan tanggung jawab agar kode lebih mudah dikembangkan dan dipelihara.
+## 3. Layer Responsibilities and Request Flow
 
-- **Routes:** Memetakan HTTP method dan URL ke middleware serta controller.
-- **Middlewares:** Menangani authentication, authorization, ownership check, dan validasi request tertentu.
-- **Controllers:** Membaca request, memanggil service, dan membentuk HTTP response.
-- **Services:** Menangani business logic, validasi bisnis, dan operasi database.
-- **Config:** Menginisialisasi Prisma dan dependency eksternal seperti Supabase.
-- **Utils:** Menyediakan helper reusable seperti JWT utility dan image processing utility.
+Backend menggunakan pemisahan tanggung jawab agar kode modular, mudah diuji, dan tidak menumpuk dalam satu file besar:
 
-Hindari menempatkan seluruh business logic di route atau controller.
+- **Routes (`src/routes/`):** Memetakan HTTP method dan URL ke middleware serta controller.
+- **Middlewares (`src/middlewares/`):** Menangani authentication JWT (`auth.middleware.js`), auth rate limiting (`authRateLimit.middleware.js`), validasi CSRF Origin (`csrfOrigin.middleware.js`), ownership check (`ownership.middleware.js`), validasi UUID (`validateUuid.middleware.js`), dan penerimaan file upload (`upload.middleware.js`).
+- **Controllers (`src/controllers/`):** Membaca request (`params`, `query`, `body`, `file`, `cookies`, `user`), memanggil service, dan membentuk HTTP response JSON.
+- **Services (`src/services/`):** Entrypoint orkestrasi business logic per resource yang dipakai controller dan unit test.
+- **Modules (`src/modules/`):** Sub-modul domain (`validation`, `formatter`, `query`, `read.service`, `media.service`) untuk memecah tanggung jawab service agar setiap file tetap fokus dan ringkas.
+- **Config (`src/config/`):** Menginisialisasi Prisma Client (`prisma.js`) dan Supabase Client (`supabase.js`).
+- **Utils (`src/utils/`):** Menyediakan helper lintas domain (`httpError.util.js`, `pagination.util.js`, `token.util.js`, `image.util.js`).
+
+### Alur Request HTTP
+
+```text
+HTTP Request
+  → app.js (disable x-powered-by, CORS with credentials, cookie-parser, JSON parser)
+  → Route (src/routes/*.routes.js)
+  → Middlewares (rate limit / authenticateToken / validateUuid / require*Owner / upload)
+  → Controller (src/controllers/*.controller.js)
+  → Service & Domain Modules (src/services/* + src/modules/* + src/utils/*)
+  → Prisma (PostgreSQL) dan/atau Supabase Storage
+  → JSON Response (atau diteruskan ke Global Error Handler di app.js)
+```
+
+Hindari menempatkan business logic langsung di route atau controller.
 
 ## 4. Authentication
 
@@ -110,16 +179,20 @@ Auth endpoints:
 
 Setiap endpoint authentication memiliki rate limiter terpisah berdasarkan IP client. Semua request dihitung, termasuk request yang gagal. Batas yang berlaku:
 
-| Endpoint                     | Batas                  |
-| ---------------------------- | ---------------------- |
+| Endpoint                     | Batas                   |
+| ---------------------------- | ----------------------- |
 | `POST /api/v1/auth/login`    | 10 request per 15 menit |
-| `POST /api/v1/auth/register` | 5 request per 1 jam |
+| `POST /api/v1/auth/register` | 5 request per 1 jam     |
 | `POST /api/v1/auth/refresh`  | 60 request per 1 menit  |
 | `POST /api/v1/auth/logout`   | 30 request per 1 menit  |
 
 Request yang melewati batas mengembalikan `429 Too Many Requests` dengan format error API standar. Standard rate-limit headers disertakan, termasuk `Retry-After` saat batas terlampaui; legacy `X-RateLimit-*` headers tidak digunakan.
 
-Rate limiter menggunakan in-memory store per proses. Pada deployment multi-instance, setiap instance memiliki hitungan terpisah dan shared store diperlukan untuk batas lintas instance. Express `trust proxy` tidak diaktifkan secara default, sehingga alamat IP berasal dari koneksi langsung. Jika aplikasi berada di belakang reverse proxy, konfigurasi hanya proxy hop yang benar-benar dipercaya sebelum deployment; tanpa konfigurasi tersebut, request dapat terlihat berasal dari alamat proxy yang sama.
+Rate limiter menggunakan in-memory store per proses. Pada deployment multi-instance, setiap instance memiliki hitungan terpisah dan shared store diperlukan untuk batas lintas instance. Pada `NODE_ENV=production`, `app.js` mengaktifkan `app.set("trust proxy", 1)` (1 hop reverse proxy Render) agar `req.ip` membaca IP client aktual; pada development/test, `trust proxy` tidak diaktifkan.
+
+### Health Check Endpoint
+
+`GET /health` (di luar prefix `/api/v1`) tersedia tanpa authentication dan tanpa query database untuk monitoring liveness Render Web Service, mengembalikan HTTP `200` dengan `{ "success": true, "data": { "status": "ok" } }` tanpa membocorkan environment atau secret.
 
 ### Token Configuration
 
@@ -130,12 +203,18 @@ Rate limiter menggunakan in-memory store per proses. Pada deployment multi-insta
 - Refresh token disimpan dalam cookie HttpOnly.
 - Refresh token disimpan dalam database sebagai SHA-256 hash, bukan plaintext.
 
-Cookie refresh token menggunakan konfigurasi:
+Cookie refresh token (`refreshToken`) menggunakan konfigurasi berikut di `auth.controller.js` (bersifat **host-only**, tanpa atribut `Domain`):
 
-- `HttpOnly: true`
-- `SameSite: Lax`
-- `Secure: true` pada production.
-- Path: `/api/v1/auth`
+- **Development / Test:** `HttpOnly: true`, `SameSite: Lax`, `Secure: false`, `Path: /api/v1/auth`, `Max-Age: 14 hari`.
+- **Production (`NODE_ENV=production`):** `HttpOnly: true`, `SameSite: None`, `Secure: true`, `Path: /api/v1/auth`, `Max-Age: 14 hari`.
+- `clearRefreshCookie` menggunakan kombinasi flag yang identik agar browser menghapus cookie secara konsisten.
+
+### CSRF Origin Validation (`csrfOrigin.middleware.js`)
+
+Untuk melindungi endpoint auth berbasis cookie (`POST /api/v1/auth/refresh` dan `POST /api/v1/auth/logout`) saat `SameSite=None` aktif di production, middleware `verifyTrustedOrigin` memvalidasi origin dari header `Origin` (atau fallback `Referer`) secara ketat terhadap `CLIENT_URL`:
+
+- Pada `NODE_ENV=production`, request tanpa `Origin`/`Referer`, dengan origin tidak cocok, atau ketika `CLIENT_URL` kosong ditolak dengan `403 Forbidden` (`Invalid request origin`).
+- Pada development/test, origin yang tidak cocok tetap ditolak `403`, sedangkan request non-browser tanpa `Origin`/`Referer` (Postman/curl/unit test) diizinkan.
 
 ### Refresh Token Rotation
 
@@ -551,9 +630,10 @@ Validasi tidak hanya mengandalkan MIME type dari request. Sharp juga digunakan u
 
 - `GET /api/v1/users/me` memerlukan access token dan mengembalikan profil akun sendiri, termasuk email.
 - `PATCH /api/v1/users/me` memerlukan access token dan hanya menerima `name`, `username`, dan `bio`. Username dinormalisasi menjadi lowercase, harus unik, terdiri dari 3-30 karakter lowercase, angka, atau underscore, serta tidak boleh `me` karena reserved untuk route profil sendiri. Name harus 2-100 karakter. Bio dapat berupa string atau `null`, maksimal 500 karakter; string kosong menghapus bio.
+- `GET /api/v1/users/recommended` bersifat publik dan mengembalikan maksimal 5 penulis yang memiliki artikel berstatus `PUBLISHED`, diurutkan berdasarkan jumlah artikel terbit terbanyak, `publishedAt` terbaru, lalu `userId` ascending.
 - `GET /api/v1/users/:username` bersifat publik dan hanya mengembalikan `id`, `name`, `username`, `bio`, `profileImageUrl`, dan `createdAt`.
-- `GET /api/v1/users/:username/articles` bersifat publik dan hanya mengembalikan artikel `PUBLISHED`. Hasil memakai pagination `page` dan `limit` (default 1 dan 10, maksimum 50) serta urutan `publishedAt DESC`, kemudian `createdAt DESC`.
-- Response publik tidak menyertakan email, password hash, refresh token, atau storage path. URL gambar publik diperoleh melalui Storage service.
+- `GET /api/v1/users/:username/articles` bersifat publik dan hanya mengembalikan artikel `PUBLISHED`. Hasil memakai pagination `page` dan `limit` (default 1 dan 10, maksimum 50) serta urutan `publishedAt DESC`, `createdAt DESC`, lalu `id ASC`. Catatan implementasi saat ini: endpoint ini mengembalikan record artikel dari Prisma secara langsung dan belum menggunakan `formatPublishedArticle()`, sehingga bentuk response-nya berbeda dari `GET /api/v1/articles` (sebagaimana didokumentasikan di `docs/07-api-reference.md`).
+- Response publik tidak menyertakan email, password hash, refresh token, atau storage path. URL gambar publik diperoleh melalui Storage service. Fitur Follow/Following tidak tersedia pada backend.
 
 ### Profile Image Management
 
@@ -662,9 +742,11 @@ Format response error:
 }
 ```
 
-Error malformed JSON ditangani secara khusus dan mengembalikan `400 Bad Request`.
+Error malformed JSON ditangani secara khusus dan mengembalikan `400 Bad Request` (`Invalid JSON request body`).
 
-Untuk error lainnya, backend menggunakan `statusCode` yang diberikan service atau middleware.
+Validasi UUID pada parameter route (`validateUuidParam`) dan query `topicId` (`validateUuidQuery`) mengembalikan `400 Bad Request` (`Invalid <paramName> format`) sebelum menjalankan query Prisma.
+
+HTTP status code yang digunakan backend adalah `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, dan `500` (backend tidak menggunakan `422`). Untuk error lainnya, backend menggunakan `statusCode` yang diberikan service atau middleware.
 
 Error upload juga ditangani secara khusus:
 
@@ -680,27 +762,17 @@ Jangan mengembalikan stack trace, detail SQL, secret, password hash, atau refres
 
 ## 16. Validation and Security Considerations
 
-Validasi dan keamanan yang perlu diterapkan pada backend:
+Pengamanan yang sudah diterapkan pada backend:
 
-- Validasi tipe, panjang, dan format setiap input.
-- Normalisasi email dan username.
-- Validasi UUID pada route parameter.
-- Batasi ukuran request body dan upload.
-- Terapkan rate limit terutama pada authentication dan upload.
-- Gunakan Prisma ORM untuk operasi database.
-- Sanitasi konten Markdown ketika dirender menjadi HTML.
-- Jangan mengembalikan password hash atau token hash.
-- Jangan log password, token, cookie, atau secret.
-- Terapkan authentication dan ownership check pada seluruh endpoint privat.
-- Pastikan credential database dan Storage tidak pernah diekspos ke frontend.
-- Validasi format dan ukuran file upload sebelum diproses.
-- Validasi konten gambar menggunakan Sharp, bukan hanya MIME type.
-- Kompres gambar di backend dengan batas output maksimal 1 MB.
-- Terapkan ownership check pada upload dan penghapusan gambar.
-- Jangan mengekspos Supabase Secret Key ke frontend.
-- Simpan storage path pada database, bukan public URL.
+- **HTTP & CORS:** `app.disable("x-powered-by")` aktif; `app.set("trust proxy", 1)` aktif khusus `NODE_ENV=production`; CORS hanya mengizinkan origin `CLIENT_URL` dengan `credentials: true` (serta request tanpa header `Origin`).
+- **Authentication & Password:** Password di-hash menggunakan `bcryptjs` (12 rounds); access token JWT berlaku 15 menit; refresh token berlaku 14 hari di cookie `HttpOnly` (host-only; `SameSite=Lax` di dev/test, `SameSite=None; Secure` di production) dengan validasi CSRF Origin (`csrfOrigin.middleware.js`), SHA-256 hash di DB, serta rotation & reuse detection.
+- **Rate Limiting:** Rate limiter per IP aktif dan teruji pada seluruh endpoint `/api/v1/auth/*` melalui `authRateLimit.middleware.js`. _(Catatan: endpoint upload saat ini belum memiliki rate limiter tersendiri.)_
+- **Authorization & Ownership:** Seluruh endpoint privat memakai `authenticateToken`; operasi mutasi artikel dan komentar memeriksa kepemilikan melalui `requireArticleOwner` / `requireCommentOwner` dan query service.
+- **Input & Parameter Validation:** Validasi tipe, panjang, normalisasi email/username, serta validasi UUID melalui `validateUuid.middleware.js`.
+- **Upload & Image Processing:** Batas input Multer 10 MB (memory storage), validasi format aktual & kompresi WebP maks 1 MB dengan Sharp, validasi path Storage anti path-traversal, serta penyimpanan path internal (bukan URL publik) di database.
+- **Database & Secret Hygiene:** Seluruh query melalui Prisma ORM; password hash, token hash, dan Supabase Secret Key tidak pernah dikembalikan atau diekspos ke frontend.
 
-Rate limiting, sanitasi Markdown, dan pengamanan tambahan lainnya perlu dipastikan implementasinya sebelum dinyatakan sebagai fitur yang sudah aktif.
+Sanitasi HTML dari konten Markdown diterapkan di sisi frontend menggunakan `DOMPurify` sebelum dirender ke DOM.
 
 ## 17. Environment Variables
 
@@ -744,28 +816,61 @@ Keterangan:
 - `SUPABASE_PROFILE_IMAGE_STORAGE_BUCKET`: Nama bucket untuk foto profil pengguna.
 - `CLIENT_URL`: URL frontend yang digunakan oleh konfigurasi aplikasi.
 
-Gunakan `.env.example` sebagai template tanpa credential asli.
+Gunakan `backend/.env.example` sebagai template tanpa credential asli (kedua bucket default sudah selaras: `article-images` dan `profile-images`).
 
 Jangan pernah membagikan atau meng-commit isi `.env`. Supabase Secret Key hanya boleh digunakan pada backend dan tidak boleh dikirim ke frontend.
 
-## 18. Current Implementation Status
+## 18. Current Implementation Status, Testing, and Seeding
 
-| Module              | Implementation Status | Testing Status                                                                    |
-| ------------------- | --------------------- | --------------------------------------------------------------------------------- |
-| Prisma Setup        | Implemented           | Migration berhasil diterapkan                                                     |
-| Authentication      | Implemented           | Register, Login, Refresh, dan Logout berhasil diuji                               |
-| Article CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
-| Homepage Articles   | Implemented           | Featured, Latest, Popular, Trending, dan Invalid Sort Parameter berhasil diuji    |
-| Comment CRUD        | Implemented           | Create, Read, Update, dan Delete berhasil diuji                                   |
-| Like                | Implemented           | Create, Duplicate Prevention, Delete, Count, dan Status berhasil diuji            |
-| Bookmark            | Implemented           | Create, Duplicate Prevention, Delete, List, Pagination, dan Status berhasil diuji |
-| User Profile API    | Implemented           | Own Profile, Update, Public Profile, dan Published Author Articles diuji          |
-| Profile Image       | Implemented           | Upload, Replace, Delete, dan Validation berhasil diuji                            |
-| Article Cover Image | Implemented           | Upload, Replace, Delete, Ownership, dan Validation berhasil diuji                 |
-| Topic Relationship  | Implemented           | Schema dan migration berhasil diterapkan                                          |
-| Unified Search      | Implemented           | Article Search, Topic Search, User Search, dan Validation berhasil diuji          |
+| Module              | Implementation Status | Verification Status                                                            |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| Prisma Setup        | Implemented           | 4 migration diterapkan; `prisma/seed.js` idempotent terverifikasi              |
+| Authentication      | Implemented           | Automated tests (`profileImageUrl`, rate limit) + verifikasi manual/live HTTP  |
+| Article CRUD        | Implemented           | Automated tests (delete & cleanup) + verifikasi manual/live HTTP               |
+| Homepage Articles   | Implemented           | Automated tests (ranking, pagination, filter `topicId`, formatter) + live HTTP |
+| Topics API          | Implemented           | Automated tests (`GET /topics`, `publishedArticleCount`) + live HTTP           |
+| Recommended Authors | Implemented           | Automated tests (`GET /users/recommended`) + live HTTP                         |
+| User Profile API    | Implemented           | Automated tests (`/me`, `PATCH /me`, publik, artikel penulis, foto profil)     |
+| Profile Image       | Implemented           | Automated tests (upload, replace, delete, Sharp validation)                    |
+| Article Cover Image | Implemented           | Automated tests (Sharp validation, delete cleanup) + verifikasi live HTTP      |
+| Comment CRUD        | Implemented           | Automated UUID validation tests + verifikasi manual/integrasi                  |
+| Like                | Implemented           | Automated UUID validation tests + verifikasi manual/live HTTP                  |
+| Bookmark            | Implemented           | Automated tests (`GET /bookmarks/my` pagination, UUID validation) + live HTTP  |
+| Unified Search      | Implemented           | Automated test (`profileImageUrl` user) + verifikasi live HTTP                 |
+| UUID Validation     | Implemented           | Automated tests lintas route (`articles`, `comments`, `likes`, `bookmarks`)    |
 
-Status implementasi berarti kode fitur sudah dibuat. Status pengujian menunjukkan skenario yang telah dijalankan dan dinyatakan berhasil.
+### Automated Testing
+
+Backend menggunakan Node.js built-in test runner (`node --test tests/*.test.js`).
+
+```bash
+cd backend && npm test
+```
+
+- **Lokasi:** `backend/tests/*.test.js` (11 file test).
+- **Hasil terverifikasi:** **79 test cases** dalam **15 suites** lulus (`0 failed`).
+- **Cakupan test:**
+  - `article.delete.test.js`: hapus artikel, cleanup Storage, ownership, path traversal.
+  - `article.ranking.test.js`: pagination, `popular`, `trending` 7 hari, `topicId`, wildcard escaping, formatter artikel.
+  - `auth.profile-image.test.js`: `profileImageUrl` pada register, login, refresh.
+  - `auth.rate-limit.test.js`: rate limiter terpisah tiap endpoint auth dan response `429`.
+  - `bookmark.pagination.test.js`: pagination `GET /bookmarks/my` dan validasi parameter.
+  - `image.validation.test.js`: validasi & konversi Sharp ke WebP serta error upload.
+  - `production.readiness.test.js`: `GET /health`, validasi CSRF Origin (`verifyTrustedOrigin`), dan flag cookie dev vs production.
+  - `recommended-authors.test.js`: urutan dan batas maks 5 penulis pada `GET /users/recommended`.
+  - `topics.api.test.js`: `GET /topics`, `publishedArticleCount`, urutan, dan error handling.
+  - `user.profile.test.js`: `/users/me`, `PATCH /users/me`, matriks validasi username, profil publik, artikel penulis, dan media foto profil.
+  - `uuid.validation.test.js`: validasi UUID parameter route lintas modul.
+
+Automated test menggunakan mock Prisma/Storage/auth sehingga cepat dan terisolasi; skenario end-to-end penuh terhadap database & Supabase Storage nyata tetap diverifikasi lewat pengujian integrasi/manual.
+
+### Database Seeding (Development & QA)
+
+```bash
+cd backend && npm run seed
+```
+
+Script `backend/prisma/seed.js` secara otomatis menolak berjalan pada `NODE_ENV=production` dan menggunakan pola idempotent (tanpa `deleteMany`/`truncate`) untuk mengisi 4 akun QA, 5 topik, 22 artikel (15 `PUBLISHED`, 7 `DRAFT`), 44 likes, 27 bookmarks, dan 31 comments. Detail lengkap dataset dan mekanisme idempotency terdokumentasi di `docs/06-database.md`.
 
 ## 19. Development and Migration Policy
 

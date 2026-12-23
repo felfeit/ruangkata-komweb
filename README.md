@@ -1,109 +1,104 @@
 # RuangKata
 
-RuangKata adalah platform publikasi artikel berbasis web yang memungkinkan pengguna membaca, menulis, dan berinteraksi dengan artikel. Proyek ini dikembangkan sebagai proyek tim dengan pendekatan full-stack sederhana.
+RuangKata adalah platform publikasi dan berbagi tulisan berbasis web yang memungkinkan pengguna membaca, menulis, menerbitkan, menemukan, dan berinteraksi dengan artikel digital. Proyek ini dikembangkan sebagai proyek tim full-stack dengan pemisahan yang jelas antara antarmuka frontend dan REST API backend.
 
-## Project status
+## Main Features
 
-Dokumentasi ini menjadi acuan awal bersama untuk frontend dan backend. Status implementasi yang dicatat di dalamnya mengikuti kondisi proyek per 7 November 2026.
+- **Authentication & User Profile:** Registrasi, login (email atau username), logout, pemulihan sesi dengan refresh token rotation, halaman profil publik, edit profil, serta upload/hapus foto profil.
+- **Article Publishing & Management:** Editor artikel berbasis Markdown dengan judul, subtitle, draf, publikasi, penyuntingan, penghapusan, halaman tulisan saya, serta upload/ganti/hapus cover image.
+- **Discovery & Search:** Beranda dengan artikel pilihan editor dan daftar artikel terpaginasi, pencarian terpadu untuk artikel, penulis, dan topik (beserta live search dropdown di header), serta rekomendasi penulis aktif berbasis aturan.
+- **Topic Exploration:** Halaman Jelajah yang menampilkan daftar topik beserta jumlah artikel terpublikasi dan filter artikel berdasarkan topik.
+- **Reader Engagement:** Komentar pada artikel terpublikasi (edit dalam batas waktu 15 menit & hapus milik sendiri), serta like dan bookmark khusus pengguna terautentikasi.
 
-- Sudah diimplementasikan dan diuji: setup backend dasar, koneksi Prisma ke PostgreSQL, register, login, logout, refresh token rotation, dan reuse detection.
-- Sudah disepakati, perlu dilanjutkan: middleware autentikasi, authorization/ownership check, endpoint artikel, komentar, like, bookmark, serta integrasi frontend.
-- Rencana arsitektur: satu layanan Render untuk menyajikan frontend build dan Express API; Supabase untuk PostgreSQL dan penyimpanan gambar.
+*(Fitur Follow/Following, notifikasi, monetisasi, dan rekomendasi berbasis AI berada di luar ruang lingkup proyek.)*
 
-Dokumentasi ini tidak berarti semua endpoint atau fitur sudah tersedia. Lihat status masing-masing bagian sebelum mengintegrasikan fitur.
+## Technology Stack
 
-## Tech stack
+| Layer | Teknologi |
+| ----- | --------- |
+| Frontend | React, Vite, React Router, JavaScript |
+| Markdown & Sanitasi | MDXEditor (editor), Marked & DOMPurify (rendering aman) |
+| Backend | Node.js (CommonJS), Express 5 REST API |
+| Database & ORM | PostgreSQL (Supabase), Prisma ORM |
+| File Storage | Supabase Storage (`article-images` & `profile-images`) |
+| Authentication | JWT access token + HttpOnly refresh token cookie |
 
-| Layer             | Teknologi                               |
-| ----------------- | --------------------------------------- |
-| Frontend          | React, Vite, JavaScript                 |
-| Backend           | Node.js, Express.js                     |
-| ORM               | Prisma 6.19.3                           |
-| Database          | PostgreSQL (Supabase)                   |
-| Image storage     | Supabase Storage                        |
-| Authentication    | JWT access token + refresh token cookie |
-| Deployment target | Render                                  |
-
-## Repository structure
+## Repository Structure
 
 ```text
-ruangkata/
-├── frontend/    # React + Vite + JavaScript
-├── backend/     # Express API + Prisma
-├── docs/        # Project documentation
+ruangkata-komweb/
+├── frontend/     # React + Vite SPA
+├── backend/      # Express REST API, Prisma, dan automated tests
+├── docs/         # Dokumentasi teknis proyek
 ├── README.md
 └── .gitignore
 ```
 
-## Core features
+## Getting Started
 
-- Membaca artikel yang sudah dipublikasikan.
-- Registrasi, login, dan logout.
-- Menulis, mengedit, menerbitkan, dan menghapus artikel.
-- Kategori artikel.
-- Komentar pada artikel.
-- Like dan bookmark.
-- Upload gambar cover/artikel.
+### Prerequisites
 
-## Authentication overview
+- Node.js (development lokal menggunakan Node.js 24) dan npm.
+- Project Supabase aktif dengan PostgreSQL serta dua public Storage bucket (`article-images` dan `profile-images`).
 
-- Access token berlaku 15 menit dan dikirim frontend melalui `Authorization: Bearer <token>`.
-- Refresh token berlaku 14 hari dan disimpan sebagai cookie `HttpOnly`.
-- Refresh token dirotasi setiap kali endpoint refresh berhasil digunakan.
-- Hash refresh token disimpan di tabel `refresh_tokens`; token mentah tidak disimpan di database.
-- Frontend tidak membaca atau menyimpan refresh token. Browser mengelola cookie.
-- Access token disimpan di memory aplikasi frontend dan diperbarui melalui endpoint refresh saat diperlukan.
+### 1. Install Dependencies
 
-## Local development
+```bash
+cd backend && npm install
+cd ../frontend && npm install
+```
 
-### Backend
+### 2. Configure Environment
 
-1. Masuk ke folder backend.
-2. Install dependency dengan `npm install`.
-3. Salin `.env.example` menjadi `.env`, lalu isi kredensial lokal.
-4. Jalankan `npx prisma generate`.
-5. Jalankan migrasi sesuai instruksi pada `docs/06-database/`.
-6. Jalankan server menggunakan script yang tersedia di `package.json` atau `node src/server.js`.
+- Salin `backend/.env.example` menjadi `backend/.env`, lalu isi kredensial lokal (pastikan `PORT=8000` dan `CLIENT_URL=http://localhost:5173`). Jangan pernah meng-commit `.env` atau secret ke repository.
+- Di development lokal, biarkan `VITE_API_BASE_URL` pada `frontend/.env` kosong (atau tidak disetel) agar request `/api/v1/*` melewati Vite proxy ke `http://localhost:8000`.
 
-### Frontend
+### 3. Prepare Database & Run Servers
 
-1. Masuk ke folder frontend.
-2. Jalankan `npm install`.
-3. Atur base URL API sesuai environment.
-4. Jalankan development server menggunakan `npm run dev`.
+Jalankan backend (port `8000`):
 
-Detail lebih lanjut ada di `docs/08-development/`.
+```bash
+cd backend
+npx prisma generate
+npx prisma migrate dev
+npm run dev
+```
 
-## Documentation index
+*(Opsional untuk mengisi data uji QA secara idempotent: jalankan `npm run seed` dari direktori `backend/`.)*
 
-| Folder                | Isi                                       |
-| --------------------- | ----------------------------------------- |
-| `01-project-overview` | Ringkasan produk, tujuan, ruang lingkup   |
-| `02-requirements`     | Kebutuhan fungsional dan nonfungsional    |
-| `03-architecture`     | Arsitektur sistem dan keputusan teknologi |
-| `04-frontend`         | Panduan frontend dan integrasi API        |
-| `05-backend`          | Struktur backend, autentikasi, aturan API |
-| `06-database`         | Model data dan migrasi                    |
-| `07-api-reference`    | Kontrak endpoint                          |
-| `08-development`      | Setup lokal, Git workflow, checklist      |
+Pada terminal terpisah, jalankan frontend (port `5173`):
 
-## Team conventions
+```bash
+cd frontend
+npm run dev
+```
 
-- Jangan commit file `.env`, secret, access token, refresh token, atau service-role key.
-- Perubahan kontrak API harus diperbarui di `docs/07-api-reference/`.
-- Perubahan schema harus disertai Prisma migration dan pembaruan `docs/06-database/`.
-- Frontend hanya berkomunikasi dengan backend API; jangan mengakses tabel Supabase secara langsung.
-- Jangan menganggap endpoint berstatus planned sudah tersedia.
-- Gunakan branch dan pull request sesuai kesepakatan tim.
+Buka aplikasi di `http://localhost:5173`. Untuk panduan setup lengkap, environment variables, seeding, testing, dan troubleshooting, lihat [docs/08-deployment.md](docs/08-deployment.md).
 
-## Security notes
+## Documentation
 
-- Jangan pernah mengekspos `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL` privileged, `DIRECT_URL`, atau Supabase service-role key ke frontend.
-- `HttpOnly` mencegah JavaScript membaca cookie refresh token, tetapi bukan pengganti sanitasi input, proteksi XSS, atau pertimbangan CSRF.
-- Endpoint privat wajib memverifikasi access token dan memeriksa ownership/authorization di backend.
-- Artikel Markdown harus dirender dengan sanitasi HTML yang aman.
-- Public Storage bucket berarti siapa pun yang memiliki URL gambar dapat melihat file tersebut. Jangan mengunggah konten privat/draft yang seharusnya rahasia ke bucket publik.
+| Dokumen | Deskripsi |
+| ------- | --------- |
+| [01-project-overview.md](docs/01-project-overview.md) | Pengantar produk, tujuan, ruang lingkup, dan status proyek |
+| [02-requirements.md](docs/02-requirements.md) | Kebutuhan fungsional, nonfungsional, hak akses, dan batasan fitur |
+| [03-architecture.md](docs/03-architecture.md) | Arsitektur sistem, diagram alur, autentikasi, dan penyimpanan |
+| [04-frontend.md](docs/04-frontend.md) | Panduan frontend SPA, routing, API client, dan modul fitur |
+| [05-backend.md](docs/05-backend.md) | Panduan backend modular, middleware, security, dan automated tests |
+| [06-database.md](docs/06-database.md) | Skema Prisma, relasi, indeks, RLS, migration, dan seed QA |
+| [07-api-reference.md](docs/07-api-reference.md) | Kontrak lengkap endpoint REST API `/api/v1` |
+| [08-deployment.md](docs/08-deployment.md) | Panduan development lokal, testing, troubleshooting, dan deployment |
 
-## Current limitations
+## Deployment
 
-Dokumentasi ini merupakan baseline awal. Detail yang belum dikonfirmasi dari implementasi aktual ditandai sebagai planned atau perlu diselaraskan. Sebelum rilis, tim perlu melengkapi validasi input, rate limiting, penanganan error konsisten, pengujian otomatis, logging, dan konfigurasi deployment.
+Target deployment yang direncanakan:
+
+- **Frontend:** Render Static Site (`frontend/dist`).
+- **Backend:** Render Web Service (`backend/`).
+- **Database & Storage:** Supabase (PostgreSQL dan Supabase Storage).
+
+> **Status deployment:** Deployment production **belum diselesaikan**. Sebelum rilis production, masih diperlukan konfigurasi HTTPS, penyesuaian CORS dan kebijakan cookie lintas-origin/single-origin, pengaturan Express `trust proxy` untuk rate limiting di belakang reverse proxy, serta penerapan migration melalui `npx prisma migrate deploy`. Detail selengkapnya tersedia di [docs/08-deployment.md](docs/08-deployment.md).
+
+## Project Status
+
+- **Sudah berjalan di lokal:** Backend REST API modular (teruji dengan 70 automated tests via `cd backend && npm test`), skema Prisma + 4 migration + QA seed idempotent, serta Frontend SPA (`cd frontend && npm run build`).
+- **Keterbatasan yang masih ada:** Beberapa integrasi minor di frontend masih parsial (pemilihan `topicId` di editor/publish dialog dan integrasi langsung endpoint `sort=popular`/`/trending`/`/topics` di sidebar Beranda), belum tersedia automated test suite frontend, dan deployment production belum selesai.
