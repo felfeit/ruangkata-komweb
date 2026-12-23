@@ -10,18 +10,18 @@ RuangKata adalah platform publikasi dan berbagi tulisan berbasis web yang memung
 - **Topic Exploration:** Halaman Jelajah yang menampilkan daftar topik beserta jumlah artikel terpublikasi dan filter artikel berdasarkan topik.
 - **Reader Engagement:** Komentar pada artikel terpublikasi (edit dalam batas waktu 15 menit & hapus milik sendiri), serta like dan bookmark khusus pengguna terautentikasi.
 
-*(Fitur Follow/Following, notifikasi, monetisasi, dan rekomendasi berbasis AI berada di luar ruang lingkup proyek.)*
+_(Fitur Follow/Following, notifikasi, monetisasi, dan rekomendasi berbasis AI berada di luar ruang lingkup proyek.)_
 
 ## Technology Stack
 
-| Layer | Teknologi |
-| ----- | --------- |
-| Frontend | React, Vite, React Router, JavaScript |
+| Layer               | Teknologi                                               |
+| ------------------- | ------------------------------------------------------- |
+| Frontend            | React, Vite, React Router, JavaScript                   |
 | Markdown & Sanitasi | MDXEditor (editor), Marked & DOMPurify (rendering aman) |
-| Backend | Node.js (CommonJS), Express 5 REST API |
-| Database & ORM | PostgreSQL (Supabase), Prisma ORM |
-| File Storage | Supabase Storage (`article-images` & `profile-images`) |
-| Authentication | JWT access token + HttpOnly refresh token cookie |
+| Backend             | Node.js (CommonJS), Express 5 REST API                  |
+| Database & ORM      | PostgreSQL (Supabase), Prisma ORM                       |
+| File Storage        | Supabase Storage (`article-images` & `profile-images`)  |
+| Authentication      | JWT access token + HttpOnly refresh token cookie        |
 
 ## Repository Structure
 
@@ -64,7 +64,7 @@ npx prisma migrate dev
 npm run dev
 ```
 
-*(Opsional untuk mengisi data uji QA secara idempotent: jalankan `npm run seed` dari direktori `backend/`.)*
+_(Opsional untuk mengisi data uji QA secara idempotent: jalankan `npm run seed` dari direktori `backend/`.)_
 
 Pada terminal terpisah, jalankan frontend (port `5173`):
 
@@ -77,16 +77,16 @@ Buka aplikasi di `http://localhost:5173`. Untuk panduan setup lengkap, environme
 
 ## Documentation
 
-| Dokumen | Deskripsi |
-| ------- | --------- |
-| [01-project-overview.md](docs/01-project-overview.md) | Pengantar produk, tujuan, ruang lingkup, dan status proyek |
-| [02-requirements.md](docs/02-requirements.md) | Kebutuhan fungsional, nonfungsional, hak akses, dan batasan fitur |
-| [03-architecture.md](docs/03-architecture.md) | Arsitektur sistem, diagram alur, autentikasi, dan penyimpanan |
-| [04-frontend.md](docs/04-frontend.md) | Panduan frontend SPA, routing, API client, dan modul fitur |
-| [05-backend.md](docs/05-backend.md) | Panduan backend modular, middleware, security, dan automated tests |
-| [06-database.md](docs/06-database.md) | Skema Prisma, relasi, indeks, RLS, migration, dan seed QA |
-| [07-api-reference.md](docs/07-api-reference.md) | Kontrak lengkap endpoint REST API `/api/v1` |
-| [08-deployment.md](docs/08-deployment.md) | Panduan development lokal, testing, troubleshooting, dan deployment |
+| Dokumen                                               | Deskripsi                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| [01-project-overview.md](docs/01-project-overview.md) | Pengantar produk, tujuan, ruang lingkup, dan status proyek          |
+| [02-requirements.md](docs/02-requirements.md)         | Kebutuhan fungsional, nonfungsional, hak akses, dan batasan fitur   |
+| [03-architecture.md](docs/03-architecture.md)         | Arsitektur sistem, diagram alur, autentikasi, dan penyimpanan       |
+| [04-frontend.md](docs/04-frontend.md)                 | Panduan frontend SPA, routing, API client, dan modul fitur          |
+| [05-backend.md](docs/05-backend.md)                   | Panduan backend modular, middleware, security, dan automated tests  |
+| [06-database.md](docs/06-database.md)                 | Skema Prisma, relasi, indeks, RLS, migration, dan seed QA           |
+| [07-api-reference.md](docs/07-api-reference.md)       | Kontrak lengkap endpoint REST API `/api/v1`                         |
+| [08-deployment.md](docs/08-deployment.md)             | Panduan development lokal, testing, troubleshooting, dan deployment |
 
 ## Deployment
 

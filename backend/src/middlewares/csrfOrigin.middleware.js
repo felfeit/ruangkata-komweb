@@ -19,8 +19,7 @@ function verifyTrustedOrigin(req, res, next) {
   const isProduction = process.env.NODE_ENV === "production";
   const allowedOrigin = normalizeOrigin(process.env.CLIENT_URL);
   const requestOrigin =
-    normalizeOrigin(req.headers.origin) ||
-    normalizeOrigin(req.headers.referer);
+    normalizeOrigin(req.headers.origin) || normalizeOrigin(req.headers.referer);
 
   if (isProduction) {
     if (!allowedOrigin || !requestOrigin || requestOrigin !== allowedOrigin) {

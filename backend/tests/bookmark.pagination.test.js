@@ -45,7 +45,8 @@ require.cache[prismaModulePath] = {
   exports: mockPrisma,
 };
 
-const authMiddlewarePath = require.resolve("../src/middlewares/auth.middleware");
+const authMiddlewarePath =
+  require.resolve("../src/middlewares/auth.middleware");
 require.cache[authMiddlewarePath] = {
   id: authMiddlewarePath,
   filename: authMiddlewarePath,

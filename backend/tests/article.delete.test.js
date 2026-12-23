@@ -41,10 +41,7 @@ const ARTICLE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const MISSING_ARTICLE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 const usersById = new Map([
-  [
-    OWNER_ID,
-    { id: OWNER_ID, username: "owner", email: "owner@example.com" },
-  ],
+  [OWNER_ID, { id: OWNER_ID, username: "owner", email: "owner@example.com" }],
   [
     OTHER_USER_ID,
     { id: OTHER_USER_ID, username: "other", email: "other@example.com" },

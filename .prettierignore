@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.git/
+*.lock
+package-lock.json
+.env
+.env.*
+AGENTS.md
+backend/AGENTS.md

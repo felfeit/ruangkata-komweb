@@ -28,21 +28,21 @@ Frontend hanya berkomunikasi dengan Express REST API dan tidak pernah mengakses 
 
 Seluruh route didefinisikan di `frontend/src/App.jsx` dan dibungkus `AuthProvider` serta `Suspense` untuk lazy loading editor:
 
-| Path | Halaman | Akses | Keterangan |
-| ---- | ------- | ----- | ---------- |
-| `/` | `HomePage` | Publik | Beranda (hero guest/featured artikel, feed terbaru/populer, sidebar trending & topik) |
-| `/masuk` | `AuthPage` (`mode="login"`) | Publik | Form login (redirect jika sudah login) |
-| `/daftar` | `AuthPage` (`mode="register"`) | Publik | Form registrasi akun baru |
-| `/artikel/:slug` | `ArticlePage` | Publik | Halaman baca artikel, boks penulis, komentar, dan floating action bar |
-| `/cari` | `SearchPage` | Publik | Hasil pencarian lengkap dengan tab Artikel, Penulis, dan Topik |
-| `/jelajah` | `ExplorePage` | Publik | Filter topik (`?topicId=...`), daftar artikel terbaru, dan rekomendasi penulis |
-| `/u/:username` | `UserPage` | Publik / Pemilik | Profil publik (tab Terbit; pemilik juga melihat tab Draf & Disimpan) |
-| `/tulis` | `EditorPage` (lazy) | Private | Editor menulis artikel baru |
-| `/tulis/:id` | `EditorPage` (lazy) | Private | Editor menyunting artikel/draf milik sendiri |
-| `/saya` | `MyArticlesPage` | Private | Manajemen daftar tulisan sendiri (Draf & Terbit) |
-| `/profil/edit` | `EditProfilePage` | Private | Edit nama, username, bio, dan foto profil |
-| `/disimpan` | `BookmarksPage` | Private | Daftar artikel yang di-bookmark |
-| `*` | Fallback 404 | Publik | Menampilkan pesan "Halaman tidak ditemukan." |
+| Path             | Halaman                        | Akses            | Keterangan                                                                            |
+| ---------------- | ------------------------------ | ---------------- | ------------------------------------------------------------------------------------- |
+| `/`              | `HomePage`                     | Publik           | Beranda (hero guest/featured artikel, feed terbaru/populer, sidebar trending & topik) |
+| `/masuk`         | `AuthPage` (`mode="login"`)    | Publik           | Form login (redirect jika sudah login)                                                |
+| `/daftar`        | `AuthPage` (`mode="register"`) | Publik           | Form registrasi akun baru                                                             |
+| `/artikel/:slug` | `ArticlePage`                  | Publik           | Halaman baca artikel, boks penulis, komentar, dan floating action bar                 |
+| `/cari`          | `SearchPage`                   | Publik           | Hasil pencarian lengkap dengan tab Artikel, Penulis, dan Topik                        |
+| `/jelajah`       | `ExplorePage`                  | Publik           | Filter topik (`?topicId=...`), daftar artikel terbaru, dan rekomendasi penulis        |
+| `/u/:username`   | `UserPage`                     | Publik / Pemilik | Profil publik (tab Terbit; pemilik juga melihat tab Draf & Disimpan)                  |
+| `/tulis`         | `EditorPage` (lazy)            | Private          | Editor menulis artikel baru                                                           |
+| `/tulis/:id`     | `EditorPage` (lazy)            | Private          | Editor menyunting artikel/draf milik sendiri                                          |
+| `/saya`          | `MyArticlesPage`               | Private          | Manajemen daftar tulisan sendiri (Draf & Terbit)                                      |
+| `/profil/edit`   | `EditProfilePage`              | Private          | Edit nama, username, bio, dan foto profil                                             |
+| `/disimpan`      | `BookmarksPage`                | Private          | Daftar artikel yang di-bookmark                                                       |
+| `*`              | Fallback 404                   | Publik           | Menampilkan pesan "Halaman tidak ditemukan."                                          |
 
 Route bertanda **Private** dilindungi komponen `Private` yang menunggu pemulihan sesi (`ready`) sebelum mengarahkan guest ke `/masuk` sambil menyimpan `state.from`.
 
@@ -116,6 +116,7 @@ frontend/src/
 ```
 
 **Tanggung jawab utama tiap direktori:**
+
 - `pages/`: komposisi halaman, pengambilan data, dan integrasi fitur per route.
 - `features/`: sub-komponen, hook, dan validasi spesifik domain agar file halaman tetap ringkas.
 - `components/`: komponen UI lintas halaman (`ui/`, `layout/`, `skeletons/`) beserta barrel file untuk konsistensi import.
@@ -138,7 +139,11 @@ Contoh penggunaan aktual melalui helper:
 import { get, patch, post } from "../lib/api";
 
 // Login (auth: false agar tidak membawa Bearer token lama)
-const json = await post("/auth/login", { identifier, password }, { auth: false });
+const json = await post(
+  "/auth/login",
+  { identifier, password },
+  { auth: false },
+);
 // Token & user berada di json.data.accessToken dan json.data.user
 
 // Update profil

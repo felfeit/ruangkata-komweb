@@ -13,10 +13,8 @@ process.env.CLIENT_URL = "http://localhost:5173";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222";
-const OLD_IMAGE_PATH =
-  `users/${USER_ID}/33333333-3333-4333-8333-333333333333.webp`;
-const NEW_IMAGE_PATH =
-  `users/${USER_ID}/44444444-4444-4444-8444-444444444444.webp`;
+const OLD_IMAGE_PATH = `users/${USER_ID}/33333333-3333-4333-8333-333333333333.webp`;
+const NEW_IMAGE_PATH = `users/${USER_ID}/44444444-4444-4444-8444-444444444444.webp`;
 
 let userRecord;
 let searchUsers;
@@ -156,7 +154,8 @@ require.cache[storageServicePath] = {
   exports: mockStorageService,
 };
 
-const authMiddlewarePath = require.resolve("../src/middlewares/auth.middleware");
+const authMiddlewarePath =
+  require.resolve("../src/middlewares/auth.middleware");
 require.cache[authMiddlewarePath] = {
   id: authMiddlewarePath,
   filename: authMiddlewarePath,
@@ -571,10 +570,7 @@ describe("User profile API", () => {
     assert.equal(articleFindManyArgs.length, 0);
 
     userRecord.username = "other-writer";
-    const missing = await invokeApp(
-      "GET",
-      "/api/v1/users/writer/articles",
-    );
+    const missing = await invokeApp("GET", "/api/v1/users/writer/articles");
     assert.equal(missing.status, 404);
     assert.equal(articleFindManyArgs.length, 0);
   });
@@ -591,10 +587,7 @@ describe("User profile API", () => {
       },
     ];
 
-    const response = await invokeApp(
-      "GET",
-      "/api/v1/search?q=writer",
-    );
+    const response = await invokeApp("GET", "/api/v1/search?q=writer");
 
     assert.equal(response.status, 200);
     assert.deepEqual(response.body.data.users, [
@@ -755,10 +748,7 @@ describe("User profile API", () => {
   });
 
   it("rejects missing and unsupported profile image uploads", async () => {
-    const missing = await invokeApp(
-      "POST",
-      "/api/v1/users/me/profile-image",
-    );
+    const missing = await invokeApp("POST", "/api/v1/users/me/profile-image");
     assert.equal(missing.status, 400);
 
     const unsupported = await invokeApp(

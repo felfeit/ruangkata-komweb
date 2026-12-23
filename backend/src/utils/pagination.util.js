@@ -20,7 +20,9 @@ function parsePagination(query = {}, options = {}) {
   const limit = parsePaginationInteger(query.limit, 10);
 
   if (!Number.isSafeInteger(page) || page < 1) {
-    throw createError(options.invalidPageMessage || "Page must be a positive integer");
+    throw createError(
+      options.invalidPageMessage || "Page must be a positive integer",
+    );
   }
 
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > maxLimit) {

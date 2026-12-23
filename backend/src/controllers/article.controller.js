@@ -45,7 +45,6 @@ async function getPublishedArticlesByUsername(req, res, next) {
   }
 }
 
-
 async function getFeaturedArticle(req, res, next) {
   try {
     const article = await articleService.getFeaturedArticle();

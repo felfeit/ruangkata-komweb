@@ -4,9 +4,7 @@ const {
   parsePaginationInteger,
   buildPaginationMeta,
 } = require("../utils/pagination.util");
-const {
-  formatBookmark,
-} = require("../modules/bookmarks/bookmark.formatter");
+const { formatBookmark } = require("../modules/bookmarks/bookmark.formatter");
 
 async function validatePublishedArticle(articleId) {
   const article = await prisma.article.findFirst({

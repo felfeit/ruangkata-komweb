@@ -41,7 +41,8 @@ require.cache[prismaModulePath] = {
   exports: mockPrisma,
 };
 
-const authMiddlewarePath = require.resolve("../src/middlewares/auth.middleware");
+const authMiddlewarePath =
+  require.resolve("../src/middlewares/auth.middleware");
 require.cache[authMiddlewarePath] = {
   id: authMiddlewarePath,
   filename: authMiddlewarePath,
@@ -189,10 +190,7 @@ describe("GET /api/v1/topics", () => {
 
     const response = await invokeApp("GET", "/api/v1/topics");
 
-    assert.deepEqual(findManyArgs.orderBy, [
-      { name: "asc" },
-      { id: "asc" },
-    ]);
+    assert.deepEqual(findManyArgs.orderBy, [{ name: "asc" }, { id: "asc" }]);
     assert.deepEqual(
       response.body.data.map((topic) => topic.name),
       ["Alpha", "Beta"],

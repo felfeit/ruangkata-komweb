@@ -7,9 +7,7 @@ const SEED_PASSWORD = "RuangKataQA!2026";
 const BCRYPT_ROUNDS = 12;
 
 function daysAgo(days, hoursOffset = 0) {
-  return new Date(
-    Date.now() - (days * 24 + hoursOffset) * 60 * 60 * 1000,
-  );
+  return new Date(Date.now() - (days * 24 + hoursOffset) * 60 * 60 * 1000);
 }
 
 // Catatan: validasi backend/frontend mewajibkan /^[a-z0-9_]{3,30}$/ (tanpa titik),
@@ -60,7 +58,8 @@ const ARTICLES = [
     topicSlug: "teknologi",
     status: "PUBLISHED",
     title: "Membangun Aplikasi Web dari Nol",
-    subtitle: "Panduan praktis menyusun arsitektur frontend, backend, dan database untuk proyek pertama.",
+    subtitle:
+      "Panduan praktis menyusun arsitektur frontend, backend, dan database untuk proyek pertama.",
     slug: "membangun-aplikasi-web-dari-nol",
     publishedDaysAgo: 2,
     contentMarkdown: `# Membangun Aplikasi Web dari Nol
@@ -84,7 +83,8 @@ Gunakan unit test untuk logika bisnis dan uji manual lewat browser pada setiap t
     topicSlug: "teknologi",
     status: "PUBLISHED",
     title: "Belajar Backend Tanpa Takut Kompleksitas",
-    subtitle: "Memahami alur route, middleware, controller, dan service dengan cara yang runtut.",
+    subtitle:
+      "Memahami alur route, middleware, controller, dan service dengan cara yang runtut.",
     slug: "belajar-backend-tanpa-takut-kompleksitas",
     publishedDaysAgo: 4,
     contentMarkdown: `# Belajar Backend Tanpa Takut Kompleksitas
@@ -106,7 +106,8 @@ Struktur ini membuat kode lebih mudah diuji tanpa harus menyalakan server penuh 
     topicSlug: "produktivitas",
     status: "PUBLISHED",
     title: "Seni Mengatur Waktu di Tengah Kesibukan",
-    subtitle: "Mengelola energi dan prioritas harian agar pekerjaan penting tetap selesai tepat waktu.",
+    subtitle:
+      "Mengelola energi dan prioritas harian agar pekerjaan penting tetap selesai tepat waktu.",
     slug: "seni-mengatur-waktu-di-tengah-kesibukan",
     publishedDaysAgo: 3,
     contentMarkdown: `# Seni Mengatur Waktu di Tengah Kesibukan
@@ -126,7 +127,8 @@ Jadwal yang terlalu padat akan runtuh begitu satu rapat molor. Menyisakan ruang 
     topicSlug: "produktivitas",
     status: "PUBLISHED",
     title: "Mengapa Konsistensi Lebih Penting daripada Motivasi",
-    subtitle: "Membangun sistem kebiasaan kecil yang tetap berjalan bahkan ketika semangat sedang turun.",
+    subtitle:
+      "Membangun sistem kebiasaan kecil yang tetap berjalan bahkan ketika semangat sedang turun.",
     slug: "mengapa-konsistensi-lebih-penting-daripada-motivasi",
     publishedDaysAgo: 12,
     contentMarkdown: `# Mengapa Konsistensi Lebih Penting daripada Motivasi
@@ -146,7 +148,8 @@ Kemajuan kecil yang diulang selama tiga bulan akan jauh melampaui lonjakan kerja
     topicSlug: "pendidikan",
     status: "PUBLISHED",
     title: "Belajar Efektif di Era Digital",
-    subtitle: "Strategi menyaring informasi dan menerapkan active recall agar materi benar-benar dipahami.",
+    subtitle:
+      "Strategi menyaring informasi dan menerapkan active recall agar materi benar-benar dipahami.",
     slug: "belajar-efektif-di-era-digital",
     publishedDaysAgo: 6,
     contentMarkdown: `# Belajar Efektif di Era Digital
@@ -166,7 +169,8 @@ Menuliskan pertanyaan yang belum terjawab membantu otak lebih aktif saat membaca
     topicSlug: "gaya-hidup",
     status: "PUBLISHED",
     title: "Catatan Kecil tentang Proses Bertumbuh",
-    subtitle: "Menerima ritme perkembangan diri yang tidak selalu linear dan penuh jeda.",
+    subtitle:
+      "Menerima ritme perkembangan diri yang tidak selalu linear dan penuh jeda.",
     slug: "catatan-kecil-tentang-proses-bertumbuh",
     publishedDaysAgo: 16,
     contentMarkdown: `# Catatan Kecil tentang Proses Bertumbuh
@@ -186,7 +190,8 @@ Sesekali, baca ulang catatan lama dari enam bulan lalu. Sering kali kita baru sa
     topicSlug: "teknologi",
     status: "PUBLISHED",
     title: "Mengenal REST API dan Cara Kerjanya",
-    subtitle: "Memahami HTTP method, status code, dan autentikasi berbasis token secara ringkas.",
+    subtitle:
+      "Memahami HTTP method, status code, dan autentikasi berbasis token secara ringkas.",
     slug: "mengenal-rest-api-dan-cara-kerjanya",
     publishedDaysAgo: 1,
     contentMarkdown: `# Mengenal REST API dan Cara Kerjanya
@@ -209,7 +214,8 @@ Mengembalikan \`200\`, \`201\`, \`400\`, \`401\`, \`404\`, dan \`409\` secara te
     topicSlug: "kreativitas",
     status: "PUBLISHED",
     title: "Menemukan Ide dari Hal-Hal Sederhana",
-    subtitle: "Melatih kepekaan mengamati percakapan dan rutinitas harian sebagai bahan tulisan.",
+    subtitle:
+      "Melatih kepekaan mengamati percakapan dan rutinitas harian sebagai bahan tulisan.",
     slug: "menemukan-ide-dari-hal-hal-sederhana",
     publishedDaysAgo: 20,
     contentMarkdown: `# Menemukan Ide dari Hal-Hal Sederhana
@@ -231,7 +237,8 @@ Topik yang umum akan terasa segar kembali ketika diceritakan lewat pengalaman ny
     topicSlug: "pendidikan",
     status: "DRAFT",
     title: "Rencana Belajar Pemrograman Saya",
-    subtitle: "Peta belajar pribadi untuk memahami JavaScript, React, dan dasar database.",
+    subtitle:
+      "Peta belajar pribadi untuk memahami JavaScript, React, dan dasar database.",
     slug: "rencana-belajar-pemrograman-saya",
     publishedDaysAgo: null,
     contentMarkdown: `# Rencana Belajar Pemrograman Saya
@@ -249,7 +256,8 @@ Membangun proyek kecil dengan React dan mempelajari cara membaca dokumentasi RES
     topicSlug: "gaya-hidup",
     status: "DRAFT",
     title: "Catatan Perjalanan Minggu Ini",
-    subtitle: "Ringkasan pengalaman mencoba kedai kopi tenang untuk membaca buku akhir pekan.",
+    subtitle:
+      "Ringkasan pengalaman mencoba kedai kopi tenang untuk membaca buku akhir pekan.",
     slug: "catatan-perjalanan-minggu-ini",
     publishedDaysAgo: null,
     contentMarkdown: `# Catatan Perjalanan Minggu Ini
@@ -263,7 +271,8 @@ Ternyata memberi jarak sejenak dari layar membuat pikiran jauh lebih segar saat 
     topicSlug: "produktivitas",
     status: "DRAFT",
     title: "Membuat Ruang Kerja yang Nyaman",
-    subtitle: "Penataan pencahayaan, meja, dan kebiasaan kecil agar betah menulis di rumah.",
+    subtitle:
+      "Penataan pencahayaan, meja, dan kebiasaan kecil agar betah menulis di rumah.",
     slug: "membuat-ruang-kerja-yang-nyaman",
     publishedDaysAgo: null,
     contentMarkdown: `# Membuat Ruang Kerja yang Nyaman
@@ -277,7 +286,8 @@ Saya masih melengkapi beberapa poin tambahan sebelum menerbitkan artikel ini.`,
     topicSlug: "teknologi",
     status: "DRAFT",
     title: "Eksperimen Membuat Komponen React",
-    subtitle: "Catatan uji coba menyusun komponen Avatar dengan fallback otomatis saat gambar gagal dimuat.",
+    subtitle:
+      "Catatan uji coba menyusun komponen Avatar dengan fallback otomatis saat gambar gagal dimuat.",
     slug: "eksperimen-membuat-komponen-react",
     publishedDaysAgo: null,
     contentMarkdown: `# Eksperimen Membuat Komponen React
@@ -293,7 +303,8 @@ Salah satu pola yang rapi adalah menyimpan state \`failedSrc\` agar komponen oto
     topicSlug: "teknologi",
     status: "PUBLISHED",
     title: "Memahami Prisma ORM dan Relasi Database di Node.js",
-    subtitle: "Cara menyusun model relasional, unique constraint, dan query efisien tanpa N+1.",
+    subtitle:
+      "Cara menyusun model relasional, unique constraint, dan query efisien tanpa N+1.",
     slug: "memahami-prisma-orm-dan-relasi-database-di-nodejs",
     publishedDaysAgo: 1,
     contentMarkdown: `# Memahami Prisma ORM dan Relasi Database di Node.js
@@ -313,7 +324,8 @@ Manfaatkan \`include\` dan \`_count\` langsung dalam satu query \`findMany\` ali
     topicSlug: "kreativitas",
     status: "PUBLISHED",
     title: "Teknik Menyunting Naskah Sendiri Sebelum Terbit",
-    subtitle: "Tiga langkah sederhana memotong kalimat bertele-tele agar tulisan terasa lebih tajam.",
+    subtitle:
+      "Tiga langkah sederhana memotong kalimat bertele-tele agar tulisan terasa lebih tajam.",
     slug: "teknik-menyunting-naskah-sendiri-sebelum-terbit",
     publishedDaysAgo: 2,
     contentMarkdown: `# Teknik Menyunting Naskah Sendiri Sebelum Terbit
@@ -333,7 +345,8 @@ Sering kali paragraf terbaik justru berada di paragraf kedua. Jangan ragu memang
     topicSlug: "pendidikan",
     status: "PUBLISHED",
     title: "Mengubah Catatan Kuliah Menjadi Artikel yang Enak Dibaca",
-    subtitle: "Menyusun ulang rangkuman materi kelas menjadi tulisan terstruktur yang bermanfaat bagi orang lain.",
+    subtitle:
+      "Menyusun ulang rangkuman materi kelas menjadi tulisan terstruktur yang bermanfaat bagi orang lain.",
     slug: "mengubah-catatan-kuliah-menjadi-artikel-yang-enak-dibaca",
     publishedDaysAgo: 3,
     contentMarkdown: `# Mengubah Catatan Kuliah Menjadi Artikel yang Enak Dibaca
@@ -353,7 +366,8 @@ Subjudul membantu pembaca memindai struktur tulisan sekaligus memudahkan kita me
     topicSlug: "produktivitas",
     status: "PUBLISHED",
     title: "Checklist Code Review Sederhana untuk Tim Kecil",
-    subtitle: "Menjaga kualitas kode proyek mahasiswa dan tim kecil tanpa memperlambat ritme rilis.",
+    subtitle:
+      "Menjaga kualitas kode proyek mahasiswa dan tim kecil tanpa memperlambat ritme rilis.",
     slug: "checklist-code-review-sederhana-untuk-tim-kecil",
     publishedDaysAgo: 5,
     contentMarkdown: `# Checklist Code Review Sederhana untuk Tim Kecil
@@ -372,7 +386,8 @@ Code review sering dilewati pada tim kecil karena dianggap memakan waktu. Padaha
     topicSlug: "gaya-hidup",
     status: "PUBLISHED",
     title: "Ritual Membaca 20 Menit Sebelum Tidur",
-    subtitle: "Mengganti kebiasaan menggulir layar ponsel malam hari dengan bacaan singkat yang menenangkan.",
+    subtitle:
+      "Mengganti kebiasaan menggulir layar ponsel malam hari dengan bacaan singkat yang menenangkan.",
     slug: "ritual-membaca-20-menit-sebelum-tidur",
     publishedDaysAgo: 9,
     contentMarkdown: `# Ritual Membaca 20 Menit Sebelum Tidur
@@ -388,7 +403,8 @@ Letakkan pengisi daya ponsel di meja kerja, bukan di samping bantal. Hambatan ke
     topicSlug: "kreativitas",
     status: "PUBLISHED",
     title: "Mengatasi Kebuntuan Menulis Tanpa Memaksakan Diri",
-    subtitle: "Pendekatan ringan untuk kembali bergerak ketika layar kosong terasa terlalu mengintimidasi.",
+    subtitle:
+      "Pendekatan ringan untuk kembali bergerak ketika layar kosong terasa terlalu mengintimidasi.",
     slug: "mengatasi-kebuntuan-menulis-tanpa-memaksakan-diri",
     publishedDaysAgo: 14,
     contentMarkdown: `# Mengatasi Kebuntuan Menulis Tanpa Memaksakan Diri
@@ -404,7 +420,8 @@ Izinkan diri menulis kerangka kasar berisi tiga poin tanpa memikirkan diksi. Beg
     topicSlug: "teknologi",
     status: "PUBLISHED",
     title: "Dasar Autentikasi JWT dan Cookie HttpOnly untuk Web Modern",
-    subtitle: "Mengapa access token di memory dan refresh token di cookie HttpOnly lebih aman daripada localStorage.",
+    subtitle:
+      "Mengapa access token di memory dan refresh token di cookie HttpOnly lebih aman daripada localStorage.",
     slug: "dasar-autentikasi-jwt-dan-cookie-httponly-untuk-web-modern",
     publishedDaysAgo: 22,
     contentMarkdown: `# Dasar Autentikasi JWT dan Cookie HttpOnly untuk Web Modern
@@ -422,7 +439,8 @@ Simpan access token berumur pendek di memory aplikasi React, sementara refresh t
     topicSlug: "teknologi",
     status: "DRAFT",
     title: "Rangkuman Belajar Git Branch dan Pull Request",
-    subtitle: "Catatan langkah kerja kolaborasi tim agar konflik merge lebih mudah dihindari.",
+    subtitle:
+      "Catatan langkah kerja kolaborasi tim agar konflik merge lebih mudah dihindari.",
     slug: "rangkuman-belajar-git-branch-dan-pull-request",
     publishedDaysAgo: null,
     contentMarkdown: `# Rangkuman Belajar Git Branch dan Pull Request
@@ -436,7 +454,8 @@ Nanti akan saya tambahkan contoh alur meninjau \`git diff\` sebelum membuka pull
     topicSlug: "produktivitas",
     status: "DRAFT",
     title: "Evaluasi Kebiasaan Menulis Bulanan",
-    subtitle: "Template refleksi singkat untuk meninjau topik tulisan yang paling berkembang bulan ini.",
+    subtitle:
+      "Template refleksi singkat untuk meninjau topik tulisan yang paling berkembang bulan ini.",
     slug: "evaluasi-kebiasaan-menulis-bulanan",
     publishedDaysAgo: null,
     contentMarkdown: `# Evaluasi Kebiasaan Menulis Bulanan
@@ -448,7 +467,8 @@ Setiap akhir bulan saya mencatat tiga hal: berapa draf yang selesai terbit, jam 
     topicSlug: "gaya-hidup",
     status: "DRAFT",
     title: "Daftar Buku Nonfiksi Favorit Tahun Ini",
-    subtitle: "Kumpulan bacaan tentang kebiasaan, pendidikan, dan desain yang layak dibaca ulang.",
+    subtitle:
+      "Kumpulan bacaan tentang kebiasaan, pendidikan, dan desain yang layak dibaca ulang.",
     slug: "daftar-buku-nonfiksi-favorit-tahun-ini",
     publishedDaysAgo: null,
     contentMarkdown: `# Daftar Buku Nonfiksi Favorit Tahun Ini
@@ -475,11 +495,35 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 2 },
     ],
     comments: [
-      { userKey: "nabila", daysAgo: 1, content: "Penjelasannya runtut sekali, terutama bagian menyepakati kontrak data lebih awal." },
-      { userKey: "rafi", daysAgo: 1, content: "Sangat membantu buat saya yang baru mulai belajar menghubungkan React dengan Express." },
-      { userKey: "dinda", daysAgo: 2, content: "Setuju, memulai dari satu alur end-to-end jauh lebih realistis untuk proyek tim." },
-      { userKey: "arya", daysAgo: 1, content: "Terima kasih semuanya! Nanti saya lanjutkan dengan pembahasan pengujian integrasi." },
-      { userKey: "rafi", daysAgo: 0.5, content: "Ditunggu artikel lanjutannya ya, Mas Arya!" },
+      {
+        userKey: "nabila",
+        daysAgo: 1,
+        content:
+          "Penjelasannya runtut sekali, terutama bagian menyepakati kontrak data lebih awal.",
+      },
+      {
+        userKey: "rafi",
+        daysAgo: 1,
+        content:
+          "Sangat membantu buat saya yang baru mulai belajar menghubungkan React dengan Express.",
+      },
+      {
+        userKey: "dinda",
+        daysAgo: 2,
+        content:
+          "Setuju, memulai dari satu alur end-to-end jauh lebih realistis untuk proyek tim.",
+      },
+      {
+        userKey: "arya",
+        daysAgo: 1,
+        content:
+          "Terima kasih semuanya! Nanti saya lanjutkan dengan pembahasan pengujian integrasi.",
+      },
+      {
+        userKey: "rafi",
+        daysAgo: 0.5,
+        content: "Ditunggu artikel lanjutannya ya, Mas Arya!",
+      },
     ],
   },
   {
@@ -496,9 +540,24 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 10 },
     ],
     comments: [
-      { userKey: "rafi", daysAgo: 3, content: "Pemisahan route, controller, dan service akhirnya terasa masuk akal setelah baca ini." },
-      { userKey: "dinda", daysAgo: 2, content: "Analogi tanggung jawab tiap lapisan mudah dipahami bahkan untuk non-backend." },
-      { userKey: "nabila", daysAgo: 4, content: "Struktur yang rapi memang bikin proses debugging jauh lebih cepat." },
+      {
+        userKey: "rafi",
+        daysAgo: 3,
+        content:
+          "Pemisahan route, controller, dan service akhirnya terasa masuk akal setelah baca ini.",
+      },
+      {
+        userKey: "dinda",
+        daysAgo: 2,
+        content:
+          "Analogi tanggung jawab tiap lapisan mudah dipahami bahkan untuk non-backend.",
+      },
+      {
+        userKey: "nabila",
+        daysAgo: 4,
+        content:
+          "Struktur yang rapi memang bikin proses debugging jauh lebih cepat.",
+      },
     ],
   },
   {
@@ -514,10 +573,29 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 9 },
     ],
     comments: [
-      { userKey: "dinda", daysAgo: 2, content: "Poin soal menyisakan ruang jeda 15 menit itu penting banget dan sering lupa." },
-      { userKey: "arya", daysAgo: 1, content: "Saya sudah coba membatasi maksimal tiga prioritas harian, hasilnya jauh lebih tenang." },
-      { userKey: "rafi", daysAgo: 3, content: "Notifikasi memang musuh utama fokus, terima kasih pengingatnya!" },
-      { userKey: "nabila", daysAgo: 1, content: "Senang mendengarnya berguna untuk rutinitas harian kalian." },
+      {
+        userKey: "dinda",
+        daysAgo: 2,
+        content:
+          "Poin soal menyisakan ruang jeda 15 menit itu penting banget dan sering lupa.",
+      },
+      {
+        userKey: "arya",
+        daysAgo: 1,
+        content:
+          "Saya sudah coba membatasi maksimal tiga prioritas harian, hasilnya jauh lebih tenang.",
+      },
+      {
+        userKey: "rafi",
+        daysAgo: 3,
+        content:
+          "Notifikasi memang musuh utama fokus, terima kasih pengingatnya!",
+      },
+      {
+        userKey: "nabila",
+        daysAgo: 1,
+        content: "Senang mendengarnya berguna untuk rutinitas harian kalian.",
+      },
     ],
   },
   {
@@ -532,8 +610,18 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 11 },
     ],
     comments: [
-      { userKey: "dinda", daysAgo: 11, content: "Target minimum dua paragraf per malam terdengar sangat bisa dipraktikkan." },
-      { userKey: "rafi", daysAgo: 10, content: "Baru sadar selama ini saya sering berhenti karena target awal terlalu berat." },
+      {
+        userKey: "dinda",
+        daysAgo: 11,
+        content:
+          "Target minimum dua paragraf per malam terdengar sangat bisa dipraktikkan.",
+      },
+      {
+        userKey: "rafi",
+        daysAgo: 10,
+        content:
+          "Baru sadar selama ini saya sering berhenti karena target awal terlalu berat.",
+      },
     ],
   },
   {
@@ -544,12 +632,20 @@ const INTERACTIONS = [
       { userKey: "rafi", daysAgo: 6 },
       { userKey: "dinda", daysAgo: 12 },
     ],
-    bookmarks: [
-      { userKey: "rafi", daysAgo: 5 },
-    ],
+    bookmarks: [{ userKey: "rafi", daysAgo: 5 }],
     comments: [
-      { userKey: "rafi", daysAgo: 5, content: "Ilusi paham saat menonton tutorial itu sangat relevan dengan pengalaman saya." },
-      { userKey: "nabila", daysAgo: 4, content: "Mencatat pertanyaan aktif benar-benar membantu saat membaca materi baru." },
+      {
+        userKey: "rafi",
+        daysAgo: 5,
+        content:
+          "Ilusi paham saat menonton tutorial itu sangat relevan dengan pengalaman saya.",
+      },
+      {
+        userKey: "nabila",
+        daysAgo: 4,
+        content:
+          "Mencatat pertanyaan aktif benar-benar membantu saat membaca materi baru.",
+      },
     ],
   },
   {
@@ -558,11 +654,14 @@ const INTERACTIONS = [
       { userKey: "nabila", daysAgo: 14 },
       { userKey: "rafi", daysAgo: 15 },
     ],
-    bookmarks: [
-      { userKey: "nabila", daysAgo: 14 },
-    ],
+    bookmarks: [{ userKey: "nabila", daysAgo: 14 }],
     comments: [
-      { userKey: "nabila", daysAgo: 14, content: "Tulisan yang hangat dan menenangkan. Pengingat yang pas untuk tidak terlalu keras pada diri sendiri." },
+      {
+        userKey: "nabila",
+        daysAgo: 14,
+        content:
+          "Tulisan yang hangat dan menenangkan. Pengingat yang pas untuk tidak terlalu keras pada diri sendiri.",
+      },
     ],
   },
   {
@@ -579,22 +678,43 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 1 },
     ],
     comments: [
-      { userKey: "rafi", daysAgo: 1, content: "Ringkasan HTTP method dan status code-nya jelas sekali untuk referensi cepat." },
-      { userKey: "dinda", daysAgo: 1, content: "Cocok dijadikan bahan bacaan pengantar untuk mahasiswa yang baru mengenal API." },
-      { userKey: "nabila", daysAgo: 0.5, content: "Sekarang lebih paham kenapa bedanya 400, 401, dan 409 itu penting di frontend." },
-      { userKey: "arya", daysAgo: 0.25, content: "Betul, status code yang tepat bikin penanganan error di UI jauh lebih bersih." },
+      {
+        userKey: "rafi",
+        daysAgo: 1,
+        content:
+          "Ringkasan HTTP method dan status code-nya jelas sekali untuk referensi cepat.",
+      },
+      {
+        userKey: "dinda",
+        daysAgo: 1,
+        content:
+          "Cocok dijadikan bahan bacaan pengantar untuk mahasiswa yang baru mengenal API.",
+      },
+      {
+        userKey: "nabila",
+        daysAgo: 0.5,
+        content:
+          "Sekarang lebih paham kenapa bedanya 400, 401, dan 409 itu penting di frontend.",
+      },
+      {
+        userKey: "arya",
+        daysAgo: 0.25,
+        content:
+          "Betul, status code yang tepat bikin penanganan error di UI jauh lebih bersih.",
+      },
     ],
   },
   {
     slug: "menemukan-ide-dari-hal-hal-sederhana",
-    likes: [
-      { userKey: "dinda", daysAgo: 18 },
-    ],
-    bookmarks: [
-      { userKey: "dinda", daysAgo: 18 },
-    ],
+    likes: [{ userKey: "dinda", daysAgo: 18 }],
+    bookmarks: [{ userKey: "dinda", daysAgo: 18 }],
     comments: [
-      { userKey: "dinda", daysAgo: 18, content: "Menyimpan satu kalimat pemicu saat ide muncul memang cara paling ampuh." },
+      {
+        userKey: "dinda",
+        daysAgo: 18,
+        content:
+          "Menyimpan satu kalimat pemicu saat ide muncul memang cara paling ampuh.",
+      },
     ],
   },
   // Interaksi untuk 7 artikel PUBLISHED tambahan
@@ -611,8 +731,18 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 1 },
     ],
     comments: [
-      { userKey: "rafi", daysAgo: 0.5, content: "Bagian penggunaan _count untuk menghindari query N+1 sangat jelas contohnya." },
-      { userKey: "nabila", daysAgo: 1, content: "Ringkas tapi padat, enak dibaca ulang saat merancang schema baru." },
+      {
+        userKey: "rafi",
+        daysAgo: 0.5,
+        content:
+          "Bagian penggunaan _count untuk menghindari query N+1 sangat jelas contohnya.",
+      },
+      {
+        userKey: "nabila",
+        daysAgo: 1,
+        content:
+          "Ringkas tapi padat, enak dibaca ulang saat merancang schema baru.",
+      },
     ],
   },
   {
@@ -627,8 +757,18 @@ const INTERACTIONS = [
       { userKey: "dinda", daysAgo: 2 },
     ],
     comments: [
-      { userKey: "dinda", daysAgo: 1, content: "Tips membaca dengan suara pelan selalu berhasil menemukan kalimat yang janggal." },
-      { userKey: "arya", daysAgo: 1, content: "Betul sekali soal memangkas paragraf pembuka yang terlalu umum." },
+      {
+        userKey: "dinda",
+        daysAgo: 1,
+        content:
+          "Tips membaca dengan suara pelan selalu berhasil menemukan kalimat yang janggal.",
+      },
+      {
+        userKey: "arya",
+        daysAgo: 1,
+        content:
+          "Betul sekali soal memangkas paragraf pembuka yang terlalu umum.",
+      },
     ],
   },
   {
@@ -637,11 +777,14 @@ const INTERACTIONS = [
       { userKey: "nabila", daysAgo: 2 },
       { userKey: "rafi", daysAgo: 2 },
     ],
-    bookmarks: [
-      { userKey: "rafi", daysAgo: 2 },
-    ],
+    bookmarks: [{ userKey: "rafi", daysAgo: 2 }],
     comments: [
-      { userKey: "rafi", daysAgo: 2, content: "Mau saya praktikkan untuk merapikan catatan kuliah minggu ini." },
+      {
+        userKey: "rafi",
+        daysAgo: 2,
+        content:
+          "Mau saya praktikkan untuk merapikan catatan kuliah minggu ini.",
+      },
     ],
   },
   {
@@ -651,11 +794,14 @@ const INTERACTIONS = [
       { userKey: "rafi", daysAgo: 3 },
       { userKey: "dinda", daysAgo: 4 },
     ],
-    bookmarks: [
-      { userKey: "nabila", daysAgo: 4 },
-    ],
+    bookmarks: [{ userKey: "nabila", daysAgo: 4 }],
     comments: [
-      { userKey: "nabila", daysAgo: 4, content: "Empat poin checklist ini praktis dan tidak terasa memberatkan tim." },
+      {
+        userKey: "nabila",
+        daysAgo: 4,
+        content:
+          "Empat poin checklist ini praktis dan tidak terasa memberatkan tim.",
+      },
     ],
   },
   {
@@ -664,23 +810,26 @@ const INTERACTIONS = [
       { userKey: "nabila", daysAgo: 8 },
       { userKey: "rafi", daysAgo: 8 },
     ],
-    bookmarks: [
-      { userKey: "nabila", daysAgo: 8 },
-    ],
+    bookmarks: [{ userKey: "nabila", daysAgo: 8 }],
     comments: [
-      { userKey: "nabila", daysAgo: 8, content: "Menjauhkan charger ponsel dari kasur memang langkah kecil yang efeknya besar." },
+      {
+        userKey: "nabila",
+        daysAgo: 8,
+        content:
+          "Menjauhkan charger ponsel dari kasur memang langkah kecil yang efeknya besar.",
+      },
     ],
   },
   {
     slug: "mengatasi-kebuntuan-menulis-tanpa-memaksakan-diri",
-    likes: [
-      { userKey: "dinda", daysAgo: 12 },
-    ],
-    bookmarks: [
-      { userKey: "dinda", daysAgo: 12 },
-    ],
+    likes: [{ userKey: "dinda", daysAgo: 12 }],
+    bookmarks: [{ userKey: "dinda", daysAgo: 12 }],
     comments: [
-      { userKey: "dinda", daysAgo: 12, content: "Menulis versi berantakan dulu bikin tekanan jauh berkurang." },
+      {
+        userKey: "dinda",
+        daysAgo: 12,
+        content: "Menulis versi berantakan dulu bikin tekanan jauh berkurang.",
+      },
     ],
   },
   {
@@ -695,7 +844,12 @@ const INTERACTIONS = [
       { userKey: "rafi", daysAgo: 14 },
     ],
     comments: [
-      { userKey: "rafi", daysAgo: 14, content: "Penjelasan perbedaan penyimpanan access token dan refresh token sangat mudah diikuti." },
+      {
+        userKey: "rafi",
+        daysAgo: 14,
+        content:
+          "Penjelasan perbedaan penyimpanan access token dan refresh token sangat mudah diikuti.",
+      },
     ],
   },
 ];
@@ -707,142 +861,146 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, BCRYPT_ROUNDS);
 
-  const summary = await prisma.$transaction(async (tx) => {
-    const userMap = new Map();
-    for (const u of USERS) {
-      const record = await tx.user.upsert({
-        where: { email: u.email },
-        update: {
-          name: u.name,
-          username: u.username,
-          bio: u.bio,
-        },
-        create: {
-          name: u.name,
-          username: u.username,
-          email: u.email,
-          passwordHash,
-          bio: u.bio,
-          profileImagePath: null,
-        },
-      });
-      userMap.set(u.key, record);
-    }
-
-    const topicMap = new Map();
-    for (const t of TOPICS) {
-      const record = await tx.topic.upsert({
-        where: { slug: t.slug },
-        update: { name: t.name },
-        create: { name: t.name, slug: t.slug },
-      });
-      topicMap.set(t.slug, record);
-    }
-
-    const articleMap = new Map();
-    for (const a of ARTICLES) {
-      const author = userMap.get(a.authorKey);
-      const topic = topicMap.get(a.topicSlug);
-      const publishedAt =
-        a.status === "PUBLISHED" ? daysAgo(a.publishedDaysAgo) : null;
-
-      const record = await tx.article.upsert({
-        where: { slug: a.slug },
-        update: {
-          userId: author.id,
-          topicId: topic.id,
-          title: a.title,
-          subtitle: a.subtitle,
-          contentMarkdown: a.contentMarkdown,
-          status: a.status,
-          publishedAt,
-        },
-        create: {
-          userId: author.id,
-          topicId: topic.id,
-          title: a.title,
-          subtitle: a.subtitle,
-          slug: a.slug,
-          contentMarkdown: a.contentMarkdown,
-          coverImagePath: null,
-          status: a.status,
-          publishedAt,
-        },
-      });
-      articleMap.set(a.slug, record);
-    }
-
-    const likeRows = [];
-    const bookmarkRows = [];
-    const desiredComments = [];
-    const publishedArticleIds = [];
-
-    for (const item of INTERACTIONS) {
-      const article = articleMap.get(item.slug);
-      if (!article || article.status !== "PUBLISHED") continue;
-      publishedArticleIds.push(article.id);
-
-      for (const like of item.likes) {
-        const user = userMap.get(like.userKey);
-        likeRows.push({
-          userId: user.id,
-          articleId: article.id,
-          createdAt: daysAgo(like.daysAgo),
+  const summary = await prisma.$transaction(
+    async (tx) => {
+      const userMap = new Map();
+      for (const u of USERS) {
+        const record = await tx.user.upsert({
+          where: { email: u.email },
+          update: {
+            name: u.name,
+            username: u.username,
+            bio: u.bio,
+          },
+          create: {
+            name: u.name,
+            username: u.username,
+            email: u.email,
+            passwordHash,
+            bio: u.bio,
+            profileImagePath: null,
+          },
         });
+        userMap.set(u.key, record);
       }
 
-      for (const bm of item.bookmarks) {
-        const user = userMap.get(bm.userKey);
-        bookmarkRows.push({
-          userId: user.id,
-          articleId: article.id,
-          createdAt: daysAgo(bm.daysAgo),
+      const topicMap = new Map();
+      for (const t of TOPICS) {
+        const record = await tx.topic.upsert({
+          where: { slug: t.slug },
+          update: { name: t.name },
+          create: { name: t.name, slug: t.slug },
         });
+        topicMap.set(t.slug, record);
       }
 
-      for (const c of item.comments) {
-        const user = userMap.get(c.userKey);
-        desiredComments.push({
-          userId: user.id,
-          articleId: article.id,
-          content: c.content,
-          createdAt: daysAgo(c.daysAgo),
+      const articleMap = new Map();
+      for (const a of ARTICLES) {
+        const author = userMap.get(a.authorKey);
+        const topic = topicMap.get(a.topicSlug);
+        const publishedAt =
+          a.status === "PUBLISHED" ? daysAgo(a.publishedDaysAgo) : null;
+
+        const record = await tx.article.upsert({
+          where: { slug: a.slug },
+          update: {
+            userId: author.id,
+            topicId: topic.id,
+            title: a.title,
+            subtitle: a.subtitle,
+            contentMarkdown: a.contentMarkdown,
+            status: a.status,
+            publishedAt,
+          },
+          create: {
+            userId: author.id,
+            topicId: topic.id,
+            title: a.title,
+            subtitle: a.subtitle,
+            slug: a.slug,
+            contentMarkdown: a.contentMarkdown,
+            coverImagePath: null,
+            status: a.status,
+            publishedAt,
+          },
         });
+        articleMap.set(a.slug, record);
       }
-    }
 
-    const [likeResult, bookmarkResult, existingComments] = await Promise.all([
-      tx.like.createMany({ data: likeRows, skipDuplicates: true }),
-      tx.bookmark.createMany({ data: bookmarkRows, skipDuplicates: true }),
-      tx.comment.findMany({
-        where: { articleId: { in: publishedArticleIds } },
-        select: { userId: true, articleId: true, content: true },
-      }),
-    ]);
+      const likeRows = [];
+      const bookmarkRows = [];
+      const desiredComments = [];
+      const publishedArticleIds = [];
 
-    const existingCommentKeys = new Set(
-      existingComments.map((c) => `${c.userId}|${c.articleId}|${c.content}`),
-    );
-    const missingComments = desiredComments.filter(
-      (c) => !existingCommentKeys.has(`${c.userId}|${c.articleId}|${c.content}`),
-    );
+      for (const item of INTERACTIONS) {
+        const article = articleMap.get(item.slug);
+        if (!article || article.status !== "PUBLISHED") continue;
+        publishedArticleIds.push(article.id);
 
-    const commentResult = missingComments.length
-      ? await tx.comment.createMany({ data: missingComments })
-      : { count: 0 };
+        for (const like of item.likes) {
+          const user = userMap.get(like.userKey);
+          likeRows.push({
+            userId: user.id,
+            articleId: article.id,
+            createdAt: daysAgo(like.daysAgo),
+          });
+        }
 
-    return {
-      users: userMap.size,
-      topics: topicMap.size,
-      articles: articleMap.size,
-      likesCreated: likeResult.count,
-      likesTarget: likeRows.length,
-      bookmarksCreated: bookmarkResult.count,
-      bookmarksTarget: bookmarkRows.length,
-      commentsCreated: commentResult.count,
-      commentsTarget: desiredComments.length,
-    };
-  }, { timeout: 60000 });
+        for (const bm of item.bookmarks) {
+          const user = userMap.get(bm.userKey);
+          bookmarkRows.push({
+            userId: user.id,
+            articleId: article.id,
+            createdAt: daysAgo(bm.daysAgo),
+          });
+        }
+
+        for (const c of item.comments) {
+          const user = userMap.get(c.userKey);
+          desiredComments.push({
+            userId: user.id,
+            articleId: article.id,
+            content: c.content,
+            createdAt: daysAgo(c.daysAgo),
+          });
+        }
+      }
+
+      const [likeResult, bookmarkResult, existingComments] = await Promise.all([
+        tx.like.createMany({ data: likeRows, skipDuplicates: true }),
+        tx.bookmark.createMany({ data: bookmarkRows, skipDuplicates: true }),
+        tx.comment.findMany({
+          where: { articleId: { in: publishedArticleIds } },
+          select: { userId: true, articleId: true, content: true },
+        }),
+      ]);
+
+      const existingCommentKeys = new Set(
+        existingComments.map((c) => `${c.userId}|${c.articleId}|${c.content}`),
+      );
+      const missingComments = desiredComments.filter(
+        (c) =>
+          !existingCommentKeys.has(`${c.userId}|${c.articleId}|${c.content}`),
+      );
+
+      const commentResult = missingComments.length
+        ? await tx.comment.createMany({ data: missingComments })
+        : { count: 0 };
+
+      return {
+        users: userMap.size,
+        topics: topicMap.size,
+        articles: articleMap.size,
+        likesCreated: likeResult.count,
+        likesTarget: likeRows.length,
+        bookmarksCreated: bookmarkResult.count,
+        bookmarksTarget: bookmarkRows.length,
+        commentsCreated: commentResult.count,
+        commentsTarget: desiredComments.length,
+      };
+    },
+    { timeout: 60000 },
+  );
 
   console.log("Seed completed:", JSON.stringify(summary));
 }

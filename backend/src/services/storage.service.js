@@ -116,7 +116,8 @@ async function deleteImage(filePath, type, ownerId) {
   if (!isValidImagePath(filePath, type, ownerId)) {
     console.error("Image path validation failed:", {
       filePath,
-      expectedPrefix: type === "profile" ? `users/${ownerId}/` : `articles/${ownerId}/`,
+      expectedPrefix:
+        type === "profile" ? `users/${ownerId}/` : `articles/${ownerId}/`,
       type,
       ownerId,
     });

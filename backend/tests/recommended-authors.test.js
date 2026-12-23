@@ -70,7 +70,8 @@ require.cache[storageServicePath] = {
   },
 };
 
-const authMiddlewarePath = require.resolve("../src/middlewares/auth.middleware");
+const authMiddlewarePath =
+  require.resolve("../src/middlewares/auth.middleware");
 require.cache[authMiddlewarePath] = {
   id: authMiddlewarePath,
   filename: authMiddlewarePath,
@@ -168,10 +169,7 @@ describe("GET /api/v1/users/recommended", () => {
         _max: { publishedAt: new Date("2026-04-04") },
       },
     ];
-    const draftOnlyUser = createUser(
-      "77777777-7777-4777-8777-777777777777",
-      7,
-    );
+    const draftOnlyUser = createUser("77777777-7777-4777-8777-777777777777", 7);
     draftOnlyUser.username = "draft_only";
     users = [
       ...USER_IDS.map((id, index) => createUser(id, index + 1)).reverse(),

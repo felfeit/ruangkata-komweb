@@ -48,7 +48,11 @@ function validateCreateArticleInput(data) {
     throw createError("Invalid article status");
   }
 
-  if (topicId !== undefined && topicId !== null && typeof topicId !== "string") {
+  if (
+    topicId !== undefined &&
+    topicId !== null &&
+    typeof topicId !== "string"
+  ) {
     throw createError("Invalid topic ID");
   }
 
@@ -101,7 +105,11 @@ function validateUpdateArticleInput(data) {
     }
   }
 
-  if (topicId !== undefined && topicId !== null && typeof topicId !== "string") {
+  if (
+    topicId !== undefined &&
+    topicId !== null &&
+    typeof topicId !== "string"
+  ) {
     throw createError("Invalid topic ID");
   }
 

@@ -35,7 +35,7 @@ async function getRankedPublishedArticles(query = {}, period = "all") {
     where.title = { contains: searchPattern, mode: "insensitive" };
   }
 
-  const topicId = period === "all" ? query.topicId ?? null : null;
+  const topicId = period === "all" ? (query.topicId ?? null) : null;
   if (topicId !== null) {
     where.topicId = topicId;
   }

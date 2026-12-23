@@ -43,16 +43,16 @@
 
 ### Hak Akses Guest vs Pengguna Terautentikasi
 
-| Aktivitas | Guest | Pengguna Terautentikasi |
-| --------- | ----- | ----------------------- |
-| Membaca artikel `PUBLISHED` (daftar, detail, featured, populer, trending) | Ya | Ya |
-| Melihat jumlah like dan jumlah/daftar komentar artikel publik | Ya | Ya |
-| Menjelajah topik, pencarian terpadu, profil publik, dan rekomendasi penulis | Ya | Ya |
-| Memberikan/membatalkan Like | Tidak | Ya |
-| Menyimpan/menghapus Bookmark & melihat daftar Disimpan | Tidak | Ya |
-| Mengirim, mengedit (<= 15 menit), dan menghapus komentar sendiri | Tidak | Ya (hanya milik sendiri) |
-| Membuat, mengedit, menerbitkan, menghapus artikel & cover image | Tidak | Ya (hanya milik sendiri) |
-| Mengedit profil sendiri & foto profil | Tidak | Ya (hanya milik sendiri) |
+| Aktivitas                                                                   | Guest | Pengguna Terautentikasi  |
+| --------------------------------------------------------------------------- | ----- | ------------------------ |
+| Membaca artikel `PUBLISHED` (daftar, detail, featured, populer, trending)   | Ya    | Ya                       |
+| Melihat jumlah like dan jumlah/daftar komentar artikel publik               | Ya    | Ya                       |
+| Menjelajah topik, pencarian terpadu, profil publik, dan rekomendasi penulis | Ya    | Ya                       |
+| Memberikan/membatalkan Like                                                 | Tidak | Ya                       |
+| Menyimpan/menghapus Bookmark & melihat daftar Disimpan                      | Tidak | Ya                       |
+| Mengirim, mengedit (<= 15 menit), dan menghapus komentar sendiri            | Tidak | Ya (hanya milik sendiri) |
+| Membuat, mengedit, menerbitkan, menghapus artikel & cover image             | Tidak | Ya (hanya milik sendiri) |
+| Mengedit profil sendiri & foto profil                                       | Tidak | Ya (hanya milik sendiri) |
 
 ### Business Rules
 
@@ -71,6 +71,7 @@
 ## 3. Non-Functional Requirements
 
 ### Security
+
 - **NFR-01:** Password disimpan sebagai hash `bcryptjs` (12 rounds), tidak pernah plaintext.
 - **NFR-02:** Access token JWT berlaku 15 menit dan dikirim lewat `Authorization: Bearer <token>`; disimpan di memory frontend (bukan `localStorage`).
 - **NFR-03:** Refresh token berlaku 14 hari, disimpan di cookie `HttpOnly` (`SameSite=Lax`, `Path=/api/v1/auth`, `Secure` di production), dan disimpan di database sebagai SHA-256 hash.
@@ -83,22 +84,26 @@
 - **NFR-10:** Secret, credential, dan file `.env` tidak pernah masuk ke repository atau diekspos ke frontend.
 
 ### Performance
+
 - **NFR-11:** Daftar artikel, komentar, dan bookmark mendukung pagination (maks 50 item/halaman).
 - **NFR-12:** Gambar cover (maks 1600×1200 px) dan foto profil (maks 512×512 px) dikompresi ke WebP <= 1 MB di backend.
 - **NFR-13:** Bundle `@mdxeditor/editor` di-lazy-load melalui `React.lazy` dan `Suspense` agar halaman publik tetap ringan.
 - **NFR-14:** Live search menerapkan debounce 400 ms dan `AbortController` untuk mencegah request berlebihan.
 
 ### Reliability
+
 - **NFR-15:** Error API menggunakan format JSON standar `{ "success": false, "message": "..." }` tanpa mengekspos stack trace untuk status `>= 500`.
 - **NFR-16:** Refresh token memakai mekanisme rotation & reuse detection; frontend memakai single-flight refresh dengan retry maksimal 1x.
 - **NFR-17:** Kegagalan update database setelah upload gambar baru memicu cleanup file baru di Supabase Storage; kegagalan hapus cover saat hapus artikel membatalkan penghapusan record artikel.
 - **NFR-18:** Form dan interaksi mutasi frontend mencegah double submission dengan lock `useRef` dan state `disabled`.
 
 ### Maintainability
+
 - **NFR-19:** Frontend dan backend dipisahkan jelas dengan modularisasi berbasis domain (`backend/src/modules/`, `frontend/src/features/`).
 - **NFR-20:** Backend memiliki automated test suite (`node --test tests/*.test.js`, 70 test cases) dan dokumentasi teknis di `docs/`.
 
 ### Usability
+
 - **NFR-21:** Antarmuka responsif untuk desktop, tablet, dan mobile (breakpoint `1100px`, `900px`, `560px`) dengan dukungan `prefers-reduced-motion`.
 - **NFR-22:** Antarmuka konsisten berbahasa Indonesia, dilengkapi validasi form, skeleton loading, fallback avatar inisial, dan conditional cover image tanpa kotak kosong.
 
@@ -106,22 +111,22 @@
 
 ## 4. Feature Priority and Implementation Status
 
-| Area / Fitur | Prioritas | Status | Catatan |
-| ------------ | --------- | ------ | ------- |
-| Registrasi, Login, Logout, Refresh Rotation & Reuse Detection | High | **Implemented** | Backend + Frontend terintegrasi |
-| Profil Publik, Edit Profil, & Upload/Hapus Foto Profil | High | **Implemented** | Termasuk normalisasi username & sinkronisasi `AuthContext` |
-| Article CRUD, Publikasi, & Upload/Hapus Cover Image | High | **Implemented** | Mendukung `DRAFT` & `PUBLISHED`, Sharp WebP |
-| Topics API & Filter Topik di Halaman Jelajah (`/jelajah`) | High | **Implemented** | `GET /topics` + `GET /articles?topicId=...` |
-| Unified Search & Live Search Dropdown | High | **Implemented** | `GET /search?q=...` + debounce 400 ms + `/cari` |
-| Rekomendasi Penulis (`/jelajah`) | Medium | **Implemented** | `GET /users/recommended` (maks 5 penulis) |
-| Komentar (Tambah, Baca, Edit <= 15m, Hapus) | High | **Implemented** | Guest hanya dapat membaca |
-| Like & Bookmark (Authenticated) + Read-only Guest | High | **Implemented** | Termasuk label `Menyimpan...`/`Menghapus...` |
-| Pemilihan Topik (`topicId`) pada Editor & Modal Publikasi | Medium | **Partially Implemented** | Backend mendukung `topicId` UUID penuh; UI `EditorPage`/`PublishDialog` masih mengirim tag string `topics` & `categoryId: null` |
-| Tab Populer, Trending, & Topik Sidebar di Beranda (`HomePage`) | Medium | **Partially Implemented** | Endpoint backend (`sort=popular`, `/trending`, `/topics`) sudah aktif; `HomePage.jsx` masih menyortir client-side & memakai daftar topik statis |
-| Automated Testing | Medium | **Partially Implemented** | Backend memiliki 70 automated tests; frontend belum memiliki automated test suite |
-| Fitur Follow / Following | - | **Out of Scope** | Tidak diimplementasikan di frontend, backend, maupun schema |
-| Sistem Notifikasi | - | **Out of Scope** | Tidak tersedia |
-| Newsletter, Paid Subscription / Paywall, Rekomendasi AI, Mobile Native, Moderasi Admin | - | **Out of Scope** | Di luar ruang lingkup proyek |
+| Area / Fitur                                                                           | Prioritas | Status                    | Catatan                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | --------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registrasi, Login, Logout, Refresh Rotation & Reuse Detection                          | High      | **Implemented**           | Backend + Frontend terintegrasi                                                                                                                 |
+| Profil Publik, Edit Profil, & Upload/Hapus Foto Profil                                 | High      | **Implemented**           | Termasuk normalisasi username & sinkronisasi `AuthContext`                                                                                      |
+| Article CRUD, Publikasi, & Upload/Hapus Cover Image                                    | High      | **Implemented**           | Mendukung `DRAFT` & `PUBLISHED`, Sharp WebP                                                                                                     |
+| Topics API & Filter Topik di Halaman Jelajah (`/jelajah`)                              | High      | **Implemented**           | `GET /topics` + `GET /articles?topicId=...`                                                                                                     |
+| Unified Search & Live Search Dropdown                                                  | High      | **Implemented**           | `GET /search?q=...` + debounce 400 ms + `/cari`                                                                                                 |
+| Rekomendasi Penulis (`/jelajah`)                                                       | Medium    | **Implemented**           | `GET /users/recommended` (maks 5 penulis)                                                                                                       |
+| Komentar (Tambah, Baca, Edit <= 15m, Hapus)                                            | High      | **Implemented**           | Guest hanya dapat membaca                                                                                                                       |
+| Like & Bookmark (Authenticated) + Read-only Guest                                      | High      | **Implemented**           | Termasuk label `Menyimpan...`/`Menghapus...`                                                                                                    |
+| Pemilihan Topik (`topicId`) pada Editor & Modal Publikasi                              | Medium    | **Partially Implemented** | Backend mendukung `topicId` UUID penuh; UI `EditorPage`/`PublishDialog` masih mengirim tag string `topics` & `categoryId: null`                 |
+| Tab Populer, Trending, & Topik Sidebar di Beranda (`HomePage`)                         | Medium    | **Partially Implemented** | Endpoint backend (`sort=popular`, `/trending`, `/topics`) sudah aktif; `HomePage.jsx` masih menyortir client-side & memakai daftar topik statis |
+| Automated Testing                                                                      | Medium    | **Partially Implemented** | Backend memiliki 70 automated tests; frontend belum memiliki automated test suite                                                               |
+| Fitur Follow / Following                                                               | -         | **Out of Scope**          | Tidak diimplementasikan di frontend, backend, maupun schema                                                                                     |
+| Sistem Notifikasi                                                                      | -         | **Out of Scope**          | Tidak tersedia                                                                                                                                  |
+| Newsletter, Paid Subscription / Paywall, Rekomendasi AI, Mobile Native, Moderasi Admin | -         | **Out of Scope**          | Di luar ruang lingkup proyek                                                                                                                    |
 
 ## 5. Finalized Product Decisions
 

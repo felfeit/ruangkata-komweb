@@ -12,7 +12,9 @@ process.env.SUPABASE_PROFILE_IMAGE_STORAGE_BUCKET = "profile-images";
 process.env.CLIENT_URL = "http://localhost:5173";
 
 const app = require("../src/app");
-const { verifyTrustedOrigin } = require("../src/middlewares/csrfOrigin.middleware");
+const {
+  verifyTrustedOrigin,
+} = require("../src/middlewares/csrfOrigin.middleware");
 const authController = require("../src/controllers/auth.controller");
 
 let server;
@@ -164,7 +166,11 @@ describe("Production readiness: CSRF Origin validation", () => {
         },
         body: "{}",
       });
-      assert.equal(res.status, 403, `${endpoint} should reject untrusted Origin`);
+      assert.equal(
+        res.status,
+        403,
+        `${endpoint} should reject untrusted Origin`,
+      );
       const body = await res.json();
       assert.deepEqual(body, {
         success: false,

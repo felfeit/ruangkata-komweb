@@ -45,71 +45,68 @@ async function postAuth(endpoint, body = "{}") {
 }
 
 describe("Authentication endpoint rate limits (S1)", () => {
-  it(
-    "limits auth endpoints independently and returns the standard 429 response",
-    async (t) => {
-      t.mock.method(console, "error", () => {});
+  it("limits auth endpoints independently and returns the standard 429 response", async (t) => {
+    t.mock.method(console, "error", () => {});
 
-      const policies = [
-        { endpoint: "login", limit: 10, expectedStatus: 400 },
-        {
-          endpoint: "register",
-          limit: 5,
-          expectedStatus: 400,
-          alreadyUsed: 1,
-        },
-        { endpoint: "refresh", limit: 60, expectedStatus: 401 },
-        { endpoint: "logout", limit: 30, expectedStatus: 200 },
-      ];
+    const policies = [
+      { endpoint: "login", limit: 10, expectedStatus: 400 },
+      {
+        endpoint: "register",
+        limit: 5,
+        expectedStatus: 400,
+        alreadyUsed: 1,
+      },
+      { endpoint: "refresh", limit: 60, expectedStatus: 401 },
+      { endpoint: "logout", limit: 30, expectedStatus: 200 },
+    ];
 
-      for (const policy of policies) {
-        for (
-          let requestNumber = policy.alreadyUsed || 0;
-          requestNumber < policy.limit;
-          requestNumber += 1
-        ) {
-          const response = await postAuth(
-            policy.endpoint,
-            policy.endpoint === "login" && requestNumber === 0 ? "{" : "{}",
-          );
-          assert.equal(
-            response.status,
-            policy.expectedStatus,
-            `${policy.endpoint} request ${requestNumber + 1} should reach its handler`,
-          );
-          if (policy.endpoint === "login" && requestNumber === 0) {
-            assert.deepEqual(response.body, {
-              success: false,
-              message: "Invalid JSON request body",
-            });
-          }
-          assert.ok(
-            response.headers.has("ratelimit") ||
-              response.headers.has("ratelimit-policy"),
-            `${policy.endpoint} should include standard rate-limit headers`,
-          );
-        }
-
-        const limitedResponse = await postAuth(policy.endpoint);
-        assert.equal(limitedResponse.status, 429);
-        assert.deepEqual(limitedResponse.body, {
-          success: false,
-          message: "Too many requests. Please try again later.",
-        });
-        assert.ok(
-          limitedResponse.headers.has("retry-after"),
-          `${policy.endpoint} should include a retry-after header`,
+    for (const policy of policies) {
+      for (
+        let requestNumber = policy.alreadyUsed || 0;
+        requestNumber < policy.limit;
+        requestNumber += 1
+      ) {
+        const response = await postAuth(
+          policy.endpoint,
+          policy.endpoint === "login" && requestNumber === 0 ? "{" : "{}",
         );
-
-        if (policy.endpoint === "login") {
-          const registrationResponse = await postAuth("register");
-          assert.equal(
-            registrationResponse.status,
-            400,
-            "exhausting the login limit must not consume registration's limit",
-          );
+        assert.equal(
+          response.status,
+          policy.expectedStatus,
+          `${policy.endpoint} request ${requestNumber + 1} should reach its handler`,
+        );
+        if (policy.endpoint === "login" && requestNumber === 0) {
+          assert.deepEqual(response.body, {
+            success: false,
+            message: "Invalid JSON request body",
+          });
         }
+        assert.ok(
+          response.headers.has("ratelimit") ||
+            response.headers.has("ratelimit-policy"),
+          `${policy.endpoint} should include standard rate-limit headers`,
+        );
       }
-    },
-  );
+
+      const limitedResponse = await postAuth(policy.endpoint);
+      assert.equal(limitedResponse.status, 429);
+      assert.deepEqual(limitedResponse.body, {
+        success: false,
+        message: "Too many requests. Please try again later.",
+      });
+      assert.ok(
+        limitedResponse.headers.has("retry-after"),
+        `${policy.endpoint} should include a retry-after header`,
+      );
+
+      if (policy.endpoint === "login") {
+        const registrationResponse = await postAuth("register");
+        assert.equal(
+          registrationResponse.status,
+          400,
+          "exhausting the login limit must not consume registration's limit",
+        );
+      }
+    }
+  });
 });

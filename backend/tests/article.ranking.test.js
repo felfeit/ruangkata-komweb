@@ -15,8 +15,7 @@ process.env.CLIENT_URL = "http://localhost:5173";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const TOPIC_A_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TOPIC_B_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const TOPIC_WITHOUT_ARTICLES_ID =
-  "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const TOPIC_WITHOUT_ARTICLES_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ARTICLE_IDS = [
   "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -32,13 +31,17 @@ const articleRows = ARTICLE_IDS.map((id, index) => ({
   title: `Article ${id}`,
   topicId: index < 2 ? TOPIC_A_ID : TOPIC_B_ID,
   coverImagePath:
-    index === 0 ? `articles/${id}/11111111-1111-4111-8111-111111111111.webp` : null,
+    index === 0
+      ? `articles/${id}/11111111-1111-4111-8111-111111111111.webp`
+      : null,
   _count: {
     likes: index === 0 ? 2 : 0,
     comments: index === 1 ? 3 : 0,
   },
 }));
-const articlesById = new Map(articleRows.map((article) => [article.id, article]));
+const articlesById = new Map(
+  articleRows.map((article) => [article.id, article]),
+);
 
 let prismaCallCount;
 let articleFindManyArgs;
@@ -108,7 +111,8 @@ require.cache[prismaModulePath] = {
   exports: mockPrisma,
 };
 
-const authMiddlewarePath = require.resolve("../src/middlewares/auth.middleware");
+const authMiddlewarePath =
+  require.resolve("../src/middlewares/auth.middleware");
 require.cache[authMiddlewarePath] = {
   id: authMiddlewarePath,
   filename: authMiddlewarePath,
@@ -230,10 +234,7 @@ describe("Article ranking and pagination (F3)", () => {
   });
 
   it("ranks popular articles across all time with stable ordering and keeps zero-score rows", async () => {
-    const response = await invokeApp(
-      "GET",
-      "/api/v1/articles?sort=popular",
-    );
+    const response = await invokeApp("GET", "/api/v1/articles?sort=popular");
 
     assert.equal(response.status, 200);
     assert.deepEqual(rawQueries[0].values.slice(0, 6), Array(6).fill(null));

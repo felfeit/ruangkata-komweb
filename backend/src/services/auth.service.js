@@ -64,10 +64,7 @@ async function login(identifier, password) {
   const validated = validateLoginInput(identifier, password);
   const user = await prisma.user.findFirst({
     where: {
-      OR: [
-        { email: validated.identifier },
-        { username: validated.identifier },
-      ],
+      OR: [{ email: validated.identifier }, { username: validated.identifier }],
     },
   });
 

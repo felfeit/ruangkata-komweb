@@ -59,8 +59,7 @@ function validateProfileUpdate(data) {
       throw createError("Bio must be a string or null");
     }
 
-    updates.bio =
-      typeof data.bio === "string" ? data.bio.trim() || null : null;
+    updates.bio = typeof data.bio === "string" ? data.bio.trim() || null : null;
 
     if (updates.bio && updates.bio.length > MAX_BIO_LENGTH) {
       throw createError(`Bio must not exceed ${MAX_BIO_LENGTH} characters`);

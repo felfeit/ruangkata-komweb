@@ -20,7 +20,7 @@ Refresh token dikirim melalui cookie HttpOnly host-only bernama `refreshToken` (
 
 ### Health Check Endpoint
 
-### GET `/health` *(di luar prefix `/api/v1`)*
+### GET `/health` _(di luar prefix `/api/v1`)_
 
 Endpoint liveness ringan untuk monitoring server (mis. Render Web Service). Tidak memerlukan authentication, tidak menjalankan query database, dan tidak mengekspos environment atau secret.
 
@@ -199,12 +199,12 @@ Response berisi `message: "Token refreshed successfully"` serta `data.user` dan 
 
 Possible errors:
 
-| Status | Kondisi                                                       |
-| ------ | ------------------------------------------------------------- |
-| 401    | Refresh token tidak ada, invalid, expired, atau sudah dicabut |
+| Status | Kondisi                                                                                                        |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| 401    | Refresh token tidak ada, invalid, expired, atau sudah dicabut                                                  |
 | 403    | Header `Origin`/`Referer` tidak cocok dengan `CLIENT_URL` atau hilang di production (`Invalid request origin`) |
-| 429    | Batas rate limit terlampaui                                   |
-| 500    | Internal server error                                         |
+| 429    | Batas rate limit terlampaui                                                                                    |
+| 500    | Internal server error                                                                                          |
 
 Rate limit: 60 request per client IP per 1 menit. Jika terlampaui, response menggunakan format error standar dengan status `429 Too Many Requests`.
 

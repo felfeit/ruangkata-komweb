@@ -64,17 +64,17 @@ Keterangan:
 
 ### Users (`users`)
 
-| Field Prisma       | Kolom (`@map`)       | Tipe PostgreSQL | Nullable | Default / Constraint           |
-| ------------------ | -------------------- | --------------- | -------- | ------------------------------ |
-| `id`               | `id`                 | `UUID`          | Tidak    | PK, `@default(uuid())`         |
-| `name`             | `name`               | `TEXT`          | Tidak    | -                              |
-| `username`         | `username`           | `TEXT`          | Tidak    | `UNIQUE`                       |
-| `email`            | `email`              | `TEXT`          | Tidak    | `UNIQUE`                       |
-| `passwordHash`     | `password_hash`      | `TEXT`          | Tidak    | Hash bcrypt (bukan plaintext)  |
-| `bio`              | `bio`                | `TEXT`          | Ya       | -                              |
+| Field Prisma       | Kolom (`@map`)       | Tipe PostgreSQL | Nullable | Default / Constraint             |
+| ------------------ | -------------------- | --------------- | -------- | -------------------------------- |
+| `id`               | `id`                 | `UUID`          | Tidak    | PK, `@default(uuid())`           |
+| `name`             | `name`               | `TEXT`          | Tidak    | -                                |
+| `username`         | `username`           | `TEXT`          | Tidak    | `UNIQUE`                         |
+| `email`            | `email`              | `TEXT`          | Tidak    | `UNIQUE`                         |
+| `passwordHash`     | `password_hash`      | `TEXT`          | Tidak    | Hash bcrypt (bukan plaintext)    |
+| `bio`              | `bio`                | `TEXT`          | Ya       | -                                |
 | `profileImagePath` | `profile_image_path` | `TEXT`          | Ya       | Storage path di `profile-images` |
-| `createdAt`        | `created_at`         | `TIMESTAMP(3)`  | Tidak    | `@default(now())`              |
-| `updatedAt`        | `updated_at`         | `TIMESTAMP(3)`  | Tidak    | `@updatedAt`                   |
+| `createdAt`        | `created_at`         | `TIMESTAMP(3)`  | Tidak    | `@default(now())`                |
+| `updatedAt`        | `updated_at`         | `TIMESTAMP(3)`  | Tidak    | `@updatedAt`                     |
 
 ### Topics (`topics`)
 
@@ -87,20 +87,20 @@ Keterangan:
 
 ### Articles (`articles`)
 
-| Field Prisma      | Kolom (`@map`)     | Tipe PostgreSQL | Nullable | Default / Constraint                  |
-| ----------------- | ------------------ | --------------- | -------- | ------------------------------------- |
-| `id`              | `id`               | `UUID`          | Tidak    | PK, `@default(uuid())`                |
-| `userId`          | `user_id`          | `UUID`          | Tidak    | FK → `users.id` (`ON DELETE CASCADE`) |
+| Field Prisma      | Kolom (`@map`)     | Tipe PostgreSQL | Nullable | Default / Constraint                    |
+| ----------------- | ------------------ | --------------- | -------- | --------------------------------------- |
+| `id`              | `id`               | `UUID`          | Tidak    | PK, `@default(uuid())`                  |
+| `userId`          | `user_id`          | `UUID`          | Tidak    | FK → `users.id` (`ON DELETE CASCADE`)   |
 | `topicId`         | `topic_id`         | `UUID`          | Ya       | FK → `topics.id` (`ON DELETE SET NULL`) |
-| `title`           | `title`            | `VARCHAR(255)`  | Tidak    | Maksimal 255 karakter                 |
-| `subtitle`        | `subtitle`         | `VARCHAR(200)`  | Ya       | Maksimal 200 karakter                 |
-| `slug`            | `slug`             | `TEXT`          | Tidak    | `UNIQUE`                              |
-| `contentMarkdown` | `content_markdown` | `TEXT`          | Tidak    | Konten Markdown                       |
-| `coverImagePath`  | `cover_image_path` | `TEXT`          | Ya       | Storage path di `article-images`      |
-| `status`          | `status`           | `ArticleStatus` | Tidak    | `@default(DRAFT)`                     |
-| `publishedAt`     | `published_at`     | `TIMESTAMP(3)`  | Ya       | Diisi saat `PUBLISHED`                |
-| `createdAt`       | `created_at`       | `TIMESTAMP(3)`  | Tidak    | `@default(now())`                     |
-| `updatedAt`       | `updated_at`       | `TIMESTAMP(3)`  | Tidak    | `@updatedAt`                          |
+| `title`           | `title`            | `VARCHAR(255)`  | Tidak    | Maksimal 255 karakter                   |
+| `subtitle`        | `subtitle`         | `VARCHAR(200)`  | Ya       | Maksimal 200 karakter                   |
+| `slug`            | `slug`             | `TEXT`          | Tidak    | `UNIQUE`                                |
+| `contentMarkdown` | `content_markdown` | `TEXT`          | Tidak    | Konten Markdown                         |
+| `coverImagePath`  | `cover_image_path` | `TEXT`          | Ya       | Storage path di `article-images`        |
+| `status`          | `status`           | `ArticleStatus` | Tidak    | `@default(DRAFT)`                       |
+| `publishedAt`     | `published_at`     | `TIMESTAMP(3)`  | Ya       | Diisi saat `PUBLISHED`                  |
+| `createdAt`       | `created_at`       | `TIMESTAMP(3)`  | Tidak    | `@default(now())`                       |
+| `updatedAt`       | `updated_at`       | `TIMESTAMP(3)`  | Tidak    | `@updatedAt`                            |
 
 ### Comments (`comments`)
 
@@ -143,28 +143,28 @@ Seluruh index yang didefinisikan pada `backend/prisma/schema.prisma`:
 
 ### Non-Unique Indexes (`@@index`)
 
-| Model          | Nama Tabel       | Kolom Index (`Prisma` / SQL)                    | Tujuan Utama                                             |
-| -------------- | ---------------- | ----------------------------------------------- | -------------------------------------------------------- |
-| `Article`      | `articles`       | `[userId]` (`user_id`)                          | Query daftar artikel milik penulis                       |
-| `Article`      | `articles`       | `[topicId]` (`topic_id`)                        | Filter artikel berdasarkan topik & hitung artikel topik  |
-| `Article`      | `articles`       | `[status, publishedAt]` (`status, published_at`) | Feed artikel `PUBLISHED` terurut berdasarkan waktu terbit |
-| `Comment`      | `comments`       | `[userId]` (`user_id`)                          | Lookup komentar milik user                               |
-| `Comment`      | `comments`       | `[articleId, createdAt]` (`article_id, created_at`) | Daftar komentar artikel terurut berdasarkan waktu dibuat |
-| `Like`         | `likes`          | `[articleId]` (`article_id`)                    | Hitung jumlah like dan agregasi ranking artikel          |
-| `Bookmark`     | `bookmarks`      | `[articleId]` (`article_id`)                    | Agregasi ranking artikel berdasarkan bookmark            |
-| `RefreshToken` | `refresh_tokens` | `[userId]` (`user_id`)                          | Pencabutan seluruh sesi aktif user saat reuse terdeteksi |
-| `RefreshToken` | `refresh_tokens` | `[expiresAt]` (`expires_at`)                    | Identifikasi dan pembersihan token kedaluwarsa           |
+| Model          | Nama Tabel       | Kolom Index (`Prisma` / SQL)                        | Tujuan Utama                                              |
+| -------------- | ---------------- | --------------------------------------------------- | --------------------------------------------------------- |
+| `Article`      | `articles`       | `[userId]` (`user_id`)                              | Query daftar artikel milik penulis                        |
+| `Article`      | `articles`       | `[topicId]` (`topic_id`)                            | Filter artikel berdasarkan topik & hitung artikel topik   |
+| `Article`      | `articles`       | `[status, publishedAt]` (`status, published_at`)    | Feed artikel `PUBLISHED` terurut berdasarkan waktu terbit |
+| `Comment`      | `comments`       | `[userId]` (`user_id`)                              | Lookup komentar milik user                                |
+| `Comment`      | `comments`       | `[articleId, createdAt]` (`article_id, created_at`) | Daftar komentar artikel terurut berdasarkan waktu dibuat  |
+| `Like`         | `likes`          | `[articleId]` (`article_id`)                        | Hitung jumlah like dan agregasi ranking artikel           |
+| `Bookmark`     | `bookmarks`      | `[articleId]` (`article_id`)                        | Agregasi ranking artikel berdasarkan bookmark             |
+| `RefreshToken` | `refresh_tokens` | `[userId]` (`user_id`)                              | Pencabutan seluruh sesi aktif user saat reuse terdeteksi  |
+| `RefreshToken` | `refresh_tokens` | `[expiresAt]` (`expires_at`)                        | Identifikasi dan pembersihan token kedaluwarsa            |
 
 ### Unique Indexes (`@unique` / `@@unique`)
 
-| Model          | Nama Tabel       | Kolom Unique                   |
-| -------------- | ---------------- | ------------------------------ |
-| `User`         | `users`          | `username`, `email`            |
-| `Topic`        | `topics`         | `name`, `slug`                 |
-| `Article`      | `articles`       | `slug`                         |
-| `Like`         | `likes`          | `(user_id, article_id)`        |
-| `Bookmark`     | `bookmarks`      | `(user_id, article_id)`        |
-| `RefreshToken` | `refresh_tokens` | `token_hash`                   |
+| Model          | Nama Tabel       | Kolom Unique            |
+| -------------- | ---------------- | ----------------------- |
+| `User`         | `users`          | `username`, `email`     |
+| `Topic`        | `topics`         | `name`, `slug`          |
+| `Article`      | `articles`       | `slug`                  |
+| `Like`         | `likes`          | `(user_id, article_id)` |
+| `Bookmark`     | `bookmarks`      | `(user_id, article_id)` |
+| `RefreshToken` | `refresh_tokens` | `token_hash`            |
 
 ## 6. Delete Behavior and Referential Integrity
 
@@ -256,11 +256,11 @@ Backend menggunakan koneksi database dengan privilege tinggi sehingga dapat mele
 
 ### Batas Tanggung Jawab Prisma vs Supabase
 
-| Aspek                | Tanggung Jawab Supabase                               | Tanggung Jawab Backend (Express + Prisma)                           |
-| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
-| Infrastruktur & Data | Managed PostgreSQL, RLS, dan object storage buckets   | Schema modeling, migration, query terparameterisasi via Prisma      |
-| Akses & Keamanan     | Memblokir akses langsung browser (`anon`/`authenticated`) | Verifikasi JWT, ownership check, validasi input, dan rate limiting  |
-| Integritas Data      | Menegakkan PK, FK, `UNIQUE`, `CHECK`, dan cascade SQL | Menegakkan aturan bisnis (edit 15 menit, status `PUBLISHED`, dll.)  |
+| Aspek                | Tanggung Jawab Supabase                                     | Tanggung Jawab Backend (Express + Prisma)                          |
+| -------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Infrastruktur & Data | Managed PostgreSQL, RLS, dan object storage buckets         | Schema modeling, migration, query terparameterisasi via Prisma     |
+| Akses & Keamanan     | Memblokir akses langsung browser (`anon`/`authenticated`)   | Verifikasi JWT, ownership check, validasi input, dan rate limiting |
+| Integritas Data      | Menegakkan PK, FK, `UNIQUE`, `CHECK`, dan cascade SQL       | Menegakkan aturan bisnis (edit 15 menit, status `PUBLISHED`, dll.) |
 | File Gambar          | Menyimpan file fisik di `article-images` & `profile-images` | Validasi & kompresi Sharp, sinkronisasi path DB ↔ Storage, cleanup |
 
 Frontend tidak boleh mengakses tabel PostgreSQL secara langsung melalui Supabase Client.
@@ -269,12 +269,12 @@ Frontend tidak boleh mengakses tabel PostgreSQL secara langsung melalui Supabase
 
 ### Riwayat Migration Aktual (`backend/prisma/migrations/`)
 
-| Migration                                                              | Perubahan Utama                                                                                                                                         |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20261106115203_init`                                                  | Membuat enum `ArticleStatus` serta tabel awal `users`, `categories`, `articles`, `comments`, `likes`, `bookmarks`, beserta seluruh FK dan index awalnya |
-| `20261106152732_add_refresh_tokens`                                    | Menambahkan tabel `refresh_tokens` dengan unique `token_hash`, index `user_id` & `expires_at`, dan FK cascade ke `users`                                |
-| `20261113214612_add_user_profile_image_path`                           | Menambahkan kolom nullable `profile_image_path` pada tabel `users`                                                                                      |
-| `20261210233711_rename_categories_to_topics_and_add_article_subtitle`  | Mengganti nama tabel `categories` → `topics`, kolom `articles.category_id` → `topic_id`, menyesuaikan nama constraint & index, dan menambah `articles.subtitle` (`VARCHAR(200)`) |
+| Migration                                                             | Perubahan Utama                                                                                                                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261106115203_init`                                                 | Membuat enum `ArticleStatus` serta tabel awal `users`, `categories`, `articles`, `comments`, `likes`, `bookmarks`, beserta seluruh FK dan index awalnya                          |
+| `20261106152732_add_refresh_tokens`                                   | Menambahkan tabel `refresh_tokens` dengan unique `token_hash`, index `user_id` & `expires_at`, dan FK cascade ke `users`                                                         |
+| `20261113214612_add_user_profile_image_path`                          | Menambahkan kolom nullable `profile_image_path` pada tabel `users`                                                                                                               |
+| `20261210233711_rename_categories_to_topics_and_add_article_subtitle` | Mengganti nama tabel `categories` → `topics`, kolom `articles.category_id` → `topic_id`, menyesuaikan nama constraint & index, dan menambah `articles.subtitle` (`VARCHAR(200)`) |
 
 ### Migration Policy
 
@@ -301,12 +301,12 @@ Script secara otomatis menolak eksekusi apabila `NODE_ENV=production` untuk menc
 
 1. **Akun QA (4 akun)** — seluruh akun menggunakan password QA seragam yang didefinisikan pada `SEED_PASSWORD` di `backend/prisma/seed.js` dan di-hash dengan bcrypt (12 rounds), dengan `profileImagePath: null`:
 
-   | Nama          | Username        | Email                        |
-   | ------------- | --------------- | ---------------------------- |
-   | Arya Pratama  | `arya_qa`       | `arya.qa@example.com`        |
-   | Nabila Putri  | `nabila_writer` | `nabila.writer@example.com`  |
-   | Rafi Mahendra | `rafi_reader`   | `rafi.reader@example.com`    |
-   | Dinda Safitri | `dinda_writer`  | `dinda.writer@example.com`   |
+   | Nama          | Username        | Email                       |
+   | ------------- | --------------- | --------------------------- |
+   | Arya Pratama  | `arya_qa`       | `arya.qa@example.com`       |
+   | Nabila Putri  | `nabila_writer` | `nabila.writer@example.com` |
+   | Rafi Mahendra | `rafi_reader`   | `rafi.reader@example.com`   |
+   | Dinda Safitri | `dinda_writer`  | `dinda.writer@example.com`  |
 
 2. **Topik (5 topik):**
    - `Teknologi` (`teknologi`)

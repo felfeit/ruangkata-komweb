@@ -1,4 +1,3 @@
-
 const upload = require("../middlewares/upload.middleware");
 const express = require("express");
 const router = express.Router();

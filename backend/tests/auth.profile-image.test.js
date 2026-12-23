@@ -10,10 +10,8 @@ process.env.SUPABASE_ARTICLE_IMAGE_STORAGE_BUCKET = "article-images";
 process.env.SUPABASE_PROFILE_IMAGE_STORAGE_BUCKET = "profile-images";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
-const IMAGE_PATH =
-  `users/${USER_ID}/33333333-3333-4333-8333-333333333333.webp`;
-const PROFILE_IMAGE_URL =
-  `https://images.example/profile-images/${IMAGE_PATH}`;
+const IMAGE_PATH = `users/${USER_ID}/33333333-3333-4333-8333-333333333333.webp`;
+const PROFILE_IMAGE_URL = `https://images.example/profile-images/${IMAGE_PATH}`;
 const USER_CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
 let userRecord;
