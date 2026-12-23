@@ -31,6 +31,12 @@ const articleRows = ARTICLE_IDS.map((id, index) => ({
   id,
   title: `Article ${id}`,
   topicId: index < 2 ? TOPIC_A_ID : TOPIC_B_ID,
+  coverImagePath:
+    index === 0 ? `articles/${id}/11111111-1111-4111-8111-111111111111.webp` : null,
+  _count: {
+    likes: index === 0 ? 2 : 0,
+    comments: index === 1 ? 3 : 0,
+  },
 }));
 const articlesById = new Map(articleRows.map((article) => [article.id, article]));
 
@@ -399,5 +405,28 @@ describe("Article ranking and pagination (F3)", () => {
       message: "Invalid topicId format",
     });
     assert.equal(prismaCallCount, 0);
+  });
+
+  it("formats coverImageUrl, likeCount, and commentCount and omits coverImagePath", async () => {
+    const response = await invokeApp("GET", "/api/v1/articles");
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(articleFindManyArgs[0].include._count, {
+      select: {
+        likes: true,
+        comments: true,
+      },
+    });
+    assert.equal(
+      response.body.data[0].coverImageUrl,
+      `https://test-project.supabase.co/storage/v1/object/public/article-images/articles/${ARTICLE_IDS[0]}/11111111-1111-4111-8111-111111111111.webp`,
+    );
+    assert.equal("coverImagePath" in response.body.data[0], false);
+    assert.equal("_count" in response.body.data[0], false);
+    assert.equal(response.body.data[0].likeCount, 2);
+    assert.equal(response.body.data[0].commentCount, 0);
+    assert.equal(response.body.data[1].coverImageUrl, null);
+    assert.equal(response.body.data[1].likeCount, 0);
+    assert.equal(response.body.data[1].commentCount, 3);
   });
 });

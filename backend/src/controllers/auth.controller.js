@@ -1,26 +1,26 @@
 const authService = require("../services/auth.service");
 
-const isProduction = process.env.NODE_ENV === "production";
+const REFRESH_COOKIE_MAX_AGE = 14 * 24 * 60 * 60 * 1000;
 
-const refreshCookieOptions = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: "lax",
-  path: "/api/v1/auth",
-  maxAge: 14 * 24 * 60 * 60 * 1000,
-};
+function getRefreshCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/api/v1/auth",
+    maxAge: REFRESH_COOKIE_MAX_AGE,
+  };
+}
 
 function setRefreshCookie(res, token) {
-  res.cookie("refreshToken", token, refreshCookieOptions);
+  res.cookie("refreshToken", token, getRefreshCookieOptions());
 }
 
 function clearRefreshCookie(res) {
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/api/v1/auth",
-  });
+  const { maxAge, ...clearOptions } = getRefreshCookieOptions();
+  res.clearCookie("refreshToken", clearOptions);
 }
 
 // POST /api/v1/auth/register

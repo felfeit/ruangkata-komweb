@@ -16,6 +16,11 @@ const app = express();
 
 app.disable("x-powered-by");
 
+if (process.env.NODE_ENV === "production") {
+  // Trust Render's single reverse proxy hop so req.ip reflects the real client IP.
+  app.set("trust proxy", 1);
+}
+
 // Configure CORS for frontend origin with credentials
 const allowedOrigin = process.env.CLIENT_URL;
 
@@ -35,6 +40,16 @@ app.use(
     credentials: true,
   }),
 );
+
+// Lightweight health check endpoint (no auth, no DB query, no secrets)
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      status: "ok",
+    },
+  });
+});
 
 // Parse HTTP cookies
 app.use(cookieParser());

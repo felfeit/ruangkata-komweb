@@ -1,7 +1,6 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../config/prisma");
-const { getImagePublicUrl } = require("./storage.service");
-
+const { createError } = require("../utils/httpError.util");
 const {
   generateAccessToken,
   generateRefreshToken,
@@ -9,121 +8,15 @@ const {
   hashToken,
   getTokenExpiration,
 } = require("../utils/token.util");
+const {
+  validateRegisterInput,
+  validateLoginInput,
+} = require("../modules/auth/auth.validation");
+const { formatUser } = require("../modules/auth/auth.formatter");
 
-// Helper untuk membuat error HTTP
-function createError(message, statusCode = 400) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
-}
-
-function validateRegisterInput(data) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw createError("Invalid request body");
-  }
-
-  const { name, username, email, password } = data;
-
-  if (
-    typeof name !== "string" ||
-    typeof username !== "string" ||
-    typeof email !== "string" ||
-    typeof password !== "string"
-  ) {
-    throw createError("All fields are required and must be strings");
-  }
-
-  const normalizedName = name.trim();
-  const normalizedUsername = username.trim().toLowerCase();
-  const normalizedEmail = email.trim().toLowerCase();
-
-  if (!normalizedName || !normalizedUsername || !normalizedEmail || !password) {
-    throw createError("All fields are required");
-  }
-
-  if (normalizedUsername === "me") {
-    throw createError("Username me is reserved");
-  }
-
-  if (normalizedName.length < 2 || normalizedName.length > 100) {
-    throw createError("Name must be between 2 and 100 characters");
-  }
-
-  if (
-    normalizedUsername.length < 3 ||
-    normalizedUsername.length > 30 ||
-    !/^[a-z0-9_]+$/.test(normalizedUsername)
-  ) {
-    throw createError(
-      "Username must be 3-30 characters and contain only lowercase letters, numbers, and underscores",
-    );
-  }
-
-  if (
-    normalizedEmail.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-  ) {
-    throw createError("Invalid email address");
-  }
-
-  if (password.length < 8) {
-    throw createError("Password must be at least 8 characters");
-  }
-
-  if (Buffer.byteLength(password, "utf8") > 72) {
-    throw createError("Password must not exceed 72 bytes");
-  }
-
-  return {
-    name: normalizedName,
-    username: normalizedUsername,
-    email: normalizedEmail,
-    password,
-  };
-}
-
-function validateLoginInput(identifier, password) {
-  if (
-    typeof identifier !== "string" ||
-    typeof password !== "string" ||
-    !identifier.trim() ||
-    !password
-  ) {
-    throw createError("Email/username and password are required");
-  }
-
-  if (identifier.trim().length > 254) {
-    throw createError("Invalid credentials", 401);
-  }
-
-  if (Buffer.byteLength(password, "utf8") > 72) {
-    throw createError("Invalid credentials", 401);
-  }
-
-  return {
-    identifier: identifier.trim().toLowerCase(),
-    password,
-  };
-}
-
-// Data user yang aman untuk dikirim ke frontend
-function formatUser(user) {
-  return {
-    id: user.id,
-    name: user.name,
-    username: user.username,
-    email: user.email,
-    bio: user.bio,
-    profileImageUrl: getImagePublicUrl(user.profileImagePath, "profile"),
-    createdAt: user.createdAt,
-  };
-}
-
-// Membuat access token dan refresh token
 async function issueTokens(tx, user) {
   const accessToken = generateAccessToken(user.id);
   const refreshToken = generateRefreshToken(user.id);
-
   const decoded = verifyRefreshToken(refreshToken);
 
   await tx.refreshToken.create({
@@ -134,23 +27,14 @@ async function issueTokens(tx, user) {
     },
   });
 
-  return {
-    accessToken,
-    refreshToken,
-  };
+  return { accessToken, refreshToken };
 }
 
-// REGISTER
 async function register(data) {
-  const validated = validateRegisterInput(data);
-
-  // validated sudah berisi nilai yang sudah dinormalisasi
-  const { name, username, email, password } = validated;
+  const { name, username, email, password } = validateRegisterInput(data);
 
   const existingUser = await prisma.user.findFirst({
-    where: {
-      OR: [{ email }, { username }],
-    },
+    where: { OR: [{ email }, { username }] },
     select: { id: true },
   });
 
@@ -163,20 +47,10 @@ async function register(data) {
   try {
     return await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: {
-          name,
-          username,
-          email,
-          passwordHash,
-        },
+        data: { name, username, email, passwordHash },
       });
-
       const tokens = await issueTokens(tx, user);
-
-      return {
-        user: formatUser(user),
-        ...tokens,
-      };
+      return { user: formatUser(user), ...tokens };
     });
   } catch (error) {
     if (error.code === "P2002") {
@@ -186,16 +60,14 @@ async function register(data) {
   }
 }
 
-// LOGIN
 async function login(identifier, password) {
   const validated = validateLoginInput(identifier, password);
-
-  const normalizedIdentifier = validated.identifier;
-  password = validated.password;
-
   const user = await prisma.user.findFirst({
     where: {
-      OR: [{ email: normalizedIdentifier }, { username: normalizedIdentifier }],
+      OR: [
+        { email: validated.identifier },
+        { username: validated.identifier },
+      ],
     },
   });
 
@@ -203,30 +75,24 @@ async function login(identifier, password) {
     throw createError("Invalid credentials", 401);
   }
 
-  const passwordValid = await bcrypt.compare(password, user.passwordHash);
-
+  const passwordValid = await bcrypt.compare(
+    validated.password,
+    user.passwordHash,
+  );
   if (!passwordValid) {
     throw createError("Invalid credentials", 401);
   }
 
-  const tokens = await prisma.$transaction(async (tx) => {
-    return issueTokens(tx, user);
-  });
-
-  return {
-    user: formatUser(user),
-    ...tokens,
-  };
+  const tokens = await prisma.$transaction((tx) => issueTokens(tx, user));
+  return { user: formatUser(user), ...tokens };
 }
 
-// REFRESH TOKEN ROTATION
 async function refresh(refreshToken) {
   if (!refreshToken) {
     throw createError("Refresh token is required", 401);
   }
 
   let decoded;
-
   try {
     decoded = verifyRefreshToken(refreshToken);
   } catch (error) {
@@ -247,15 +113,9 @@ async function refresh(refreshToken) {
 
     if (storedToken.revokedAt) {
       await tx.refreshToken.updateMany({
-        where: {
-          userId: storedToken.userId,
-          revokedAt: null,
-        },
-        data: {
-          revokedAt: new Date(),
-        },
+        where: { userId: storedToken.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
       });
-
       return { error: "Refresh token reuse detected" };
     }
 
@@ -267,13 +127,8 @@ async function refresh(refreshToken) {
     }
 
     const revoked = await tx.refreshToken.updateMany({
-      where: {
-        id: storedToken.id,
-        revokedAt: null,
-      },
-      data: {
-        revokedAt: new Date(),
-      },
+      where: { id: storedToken.id, revokedAt: null },
+      data: { revokedAt: new Date() },
     });
 
     if (revoked.count !== 1) {
@@ -281,11 +136,7 @@ async function refresh(refreshToken) {
     }
 
     const tokens = await issueTokens(tx, storedToken.user);
-
-    return {
-      user: formatUser(storedToken.user),
-      ...tokens,
-    };
+    return { user: formatUser(storedToken.user), ...tokens };
   });
 
   if (result.error) {
@@ -295,26 +146,16 @@ async function refresh(refreshToken) {
   return result;
 }
 
-// LOGOUT
 async function logout(refreshToken) {
   if (!refreshToken) {
-    return {
-      message: "Logged out successfully",
-    };
+    return { message: "Logged out successfully" };
   }
 
   let decoded;
-
   try {
-    // Signature tetap diverifikasi, tetapi expiration diabaikan
-    // agar token yang sudah expired masih bisa dicabut.
-    decoded = verifyRefreshToken(refreshToken, {
-      ignoreExpiration: true,
-    });
+    decoded = verifyRefreshToken(refreshToken, { ignoreExpiration: true });
   } catch (error) {
-    return {
-      message: "Logged out successfully",
-    };
+    return { message: "Logged out successfully" };
   }
 
   await prisma.refreshToken.updateMany({
@@ -323,14 +164,10 @@ async function logout(refreshToken) {
       userId: decoded.sub,
       revokedAt: null,
     },
-    data: {
-      revokedAt: new Date(),
-    },
+    data: { revokedAt: new Date() },
   });
 
-  return {
-    message: "Logged out successfully",
-  };
+  return { message: "Logged out successfully" };
 }
 
 module.exports = {

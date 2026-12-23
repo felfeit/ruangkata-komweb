@@ -9,6 +9,7 @@ const {
   refreshRateLimiter,
   logoutRateLimiter,
 } = require("../middlewares/authRateLimit.middleware");
+const { verifyTrustedOrigin } = require("../middlewares/csrfOrigin.middleware");
 
 router.post(
   "/register",
@@ -20,9 +21,16 @@ router.post("/login", loginRateLimiter, parseJsonBody, authController.login);
 router.post(
   "/refresh",
   refreshRateLimiter,
+  verifyTrustedOrigin,
   parseJsonBody,
   authController.refresh,
 );
-router.post("/logout", logoutRateLimiter, parseJsonBody, authController.logout);
+router.post(
+  "/logout",
+  logoutRateLimiter,
+  verifyTrustedOrigin,
+  parseJsonBody,
+  authController.logout,
+);
 
 module.exports = router;

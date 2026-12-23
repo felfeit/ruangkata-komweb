@@ -424,6 +424,46 @@ describe("User profile API", () => {
     assert.equal(userUpdateArgs.length, 0);
   });
 
+  it("validates and normalizes username test matrix consistently", async () => {
+    const validCases = [
+      ["arya", "arya"],
+      ["arya123", "arya123"],
+      ["arya_dzikra", "arya_dzikra"],
+      ["Arya", "arya"],
+      ["  Arya  ", "arya"],
+      ["arya_", "arya_"],
+      ["123", "123"],
+    ];
+
+    for (const [input, expected] of validCases) {
+      const response = await invokeApp(
+        "PATCH",
+        "/api/v1/users/me",
+        jsonRequest({ username: input }),
+      );
+      assert.equal(response.status, 200, `Expected 200 for ${input}`);
+      assert.equal(response.body.data.username, expected);
+    }
+
+    const invalidCases = [
+      "ar",
+      "arya-dzikra",
+      "arya dzikra",
+      "arya.dzikra",
+      "a".repeat(31),
+    ];
+
+    for (const input of invalidCases) {
+      const response = await invokeApp(
+        "PATCH",
+        "/api/v1/users/me",
+        jsonRequest({ username: input }),
+      );
+      assert.equal(response.status, 400, `Expected 400 for ${input}`);
+      assert.equal(response.body.success, false);
+    }
+  });
+
   it("reserves the /me username during registration", async () => {
     const response = await invokeApp(
       "POST",

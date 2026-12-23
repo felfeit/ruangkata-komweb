@@ -115,6 +115,12 @@ describe("GET /api/v1/bookmarks/my pagination (F6)", () => {
               select: { id: true, name: true, username: true },
             },
             topic: true,
+            _count: {
+              select: {
+                likes: true,
+                comments: true,
+              },
+            },
           },
         },
       },
