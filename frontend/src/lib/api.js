@@ -6,25 +6,39 @@ let accessToken = null;
 let refreshing = null;
 let onSessionLost = () => {};
 
-export const setAccessToken = (t) => { accessToken = t; };
-export const setSessionLostHandler = (fn) => { onSessionLost = fn; };
+export const setAccessToken = (t) => {
+  accessToken = t;
+};
+export const setSessionLostHandler = (fn) => {
+  onSessionLost = fn;
+};
 
 export class ApiError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
 }
 
-async function send(path, { method = "GET", body, auth = true } = {}) {
+async function send(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm)
+    headers["Content-Type"] = "application/json";
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const res = await fetch(BASE + path, {
     method,
     headers,
     credentials: "include",
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
+    body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
   });
   let json = null;
-  try { json = await res.json(); } catch { /* body kosong / bukan JSON */ }
+  try {
+    json = await res.json();
+  } catch {
+    /* body kosong / bukan JSON */
+  }
   return { res, json };
 }
 
@@ -33,12 +47,20 @@ export function refreshSession() {
   if (!refreshing) {
     refreshing = send("/auth/refresh", { method: "POST", auth: false })
       .then(({ res, json }) => {
-        if (!res.ok || !json?.data?.accessToken) { accessToken = null; return null; }
+        if (!res.ok || !json?.data?.accessToken) {
+          accessToken = null;
+          return null;
+        }
         accessToken = json.data.accessToken;
         return json.data;
       })
-      .catch(() => { accessToken = null; return null; })
-      .finally(() => { refreshing = null; });
+      .catch(() => {
+        accessToken = null;
+        return null;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
   }
   return refreshing;
 }
@@ -50,14 +72,23 @@ export async function api(path, opts = {}) {
   // 401 pada endpoint ber-token: coba refresh satu kali, ulangi sekali.
   if (res.status === 401 && hadToken) {
     const session = await refreshSession();
-    if (!session) { onSessionLost(); throw new ApiError(401, "Sesi berakhir. Silakan login lagi."); }
+    if (!session) {
+      onSessionLost();
+      throw new ApiError(401, "Sesi berakhir. Silakan login lagi.");
+    }
     ({ res, json } = await send(path, opts));
   }
-  if (!res.ok) throw new ApiError(res.status, json?.message || "Terjadi kesalahan. Coba lagi.");
+  if (!res.ok)
+    throw new ApiError(
+      res.status,
+      json?.message || "Terjadi kesalahan. Coba lagi.",
+    );
   return json;
 }
 
-export const get = (p) => api(p);
-export const post = (p, body, opts) => api(p, { method: "POST", body, ...opts });
+export const get = (p, opts) => api(p, opts);
+export const post = (p, body, opts) =>
+  api(p, { method: "POST", body, ...opts });
 export const put = (p, body) => api(p, { method: "PUT", body });
+export const patch = (p, body) => api(p, { method: "PATCH", body });
 export const del = (p) => api(p, { method: "DELETE" });
